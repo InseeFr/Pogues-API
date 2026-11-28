@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -99,7 +100,7 @@ class SerieMapperTest {
     }
 
     @Test
-    @DisplayName("Should return an empty label when the French label is missing")
+    @DisplayName("Should return an null label when the French label is missing")
     void should_return_empty_label_when_french_label_is_missing() {
         // Given
         Serie rmesSeries = new Serie(
@@ -115,7 +116,7 @@ class SerieMapperTest {
         SerieDto result = serieMapper.toDto(rmesSeries);
 
         // Then
-        assertThat(result.label()).isEmpty();
+        assertThat(result.label()).isNull();
         assertThat(result.altLabel()).isNull();
     }
 
@@ -161,7 +162,7 @@ class SerieMapperTest {
     }
 
     @Test
-    @DisplayName("Should return empty labels when French labels are missing")
+    @DisplayName("Should return null labels when French labels are missing")
     void should_return_empty_labels_when_french_labels_are_missing() {
         // Given
         SerieMetadata seriesMetadata = new SerieMetadata(
@@ -179,7 +180,65 @@ class SerieMapperTest {
         SerieDto result = serieMapper.toDto(seriesMetadata);
 
         // Then
-        assertThat(result.label()).isEmpty();
-        assertThat(result.altLabel()).isEmpty();
+        assertThat(result.label()).isNull();
+        assertThat(result.altLabel()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should return an null label when the RMES series labels are null")
+    void should_return_empty_label_when_rmes_series_labels_are_null() {
+        // Given
+        Serie rmesSeries = new Serie(
+                "series-1",
+                "https://example.com/series-1",
+                null
+        );
+
+        // When
+        SerieDto result = serieMapper.toDto(rmesSeries);
+
+        // Then
+        assertThat(result.label()).isNull();
+        assertThat(result.altLabel()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should return null labels when the series metadata labels are null")
+    void should_return_empty_labels_when_series_metadata_labels_are_null() {
+        // Given
+        SerieMetadata seriesMetadata = new SerieMetadata(
+                "series-1",
+                "https://example.com/series-1",
+                null,
+                null
+        );
+
+        // When
+        SerieDto result = serieMapper.toDto(seriesMetadata);
+
+        // Then
+        assertThat(result.label()).isNull();
+        assertThat(result.altLabel()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should ignore null elements when looking for the French label")
+    void should_ignore_null_elements_when_looking_for_french_label() {
+        // Given
+        List<Label> labels = new ArrayList<>();
+        labels.add(null);
+        labels.add(new Label("French label", "fr"));
+
+        Serie rmesSeries = new Serie(
+                "series-1",
+                "https://example.com/series-1",
+                labels
+        );
+
+        // When
+        SerieDto result = serieMapper.toDto(rmesSeries);
+
+        // Then
+        assertThat(result.label()).isEqualTo("French label");
     }
 }

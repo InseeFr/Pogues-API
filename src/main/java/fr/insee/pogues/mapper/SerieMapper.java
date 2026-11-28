@@ -8,7 +8,7 @@ import fr.insee.pogues.model.dto.metadata.SerieDto;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.Objects;
 
 @Component
 public class SerieMapper {
@@ -16,16 +16,19 @@ public class SerieMapper {
     private static final String FR_LANGUAGE = "fr";
 
     private String findFrLabel(List<Label> labels) {
-        Optional<Label> labelOptional = labels.stream()
+        if (labels == null) {
+            return null;
+        }
+        return labels.stream()
+                .filter(Objects::nonNull)
                 .filter(label -> FR_LANGUAGE.equals(label.langue()))
-                .findFirst();
-
-        if (labelOptional.isPresent()) return labelOptional.get().contenu();
-        return "";
+                .findFirst()
+                .map(Label::contenu)
+                .orElse(null);
     }
 
-    public SerieDto toDto(InternalSerieDB internalSerie){
-        if(internalSerie == null) return null;
+    public SerieDto toDto(InternalSerieDB internalSerie) {
+        if (internalSerie == null) return null;
 
         return new SerieDto(
                 internalSerie.getId(),
@@ -34,19 +37,18 @@ public class SerieMapper {
                 internalSerie.getAltLabel());
     }
 
-    public SerieDto toDto(Serie rmesSerie){
-        if(rmesSerie == null) return null;
+    public SerieDto toDto(Serie rmesSerie) {
+        if (rmesSerie == null) return null;
 
         return new SerieDto(
                 rmesSerie.seriesId(),
                 rmesSerie.uri(),
                 findFrLabel(rmesSerie.label()),
-                null
-        );
+                null);
     }
 
-    public SerieDto toDto(SerieMetadata serieMetadata){
-        if(serieMetadata == null) return null;
+    public SerieDto toDto(SerieMetadata serieMetadata) {
+        if (serieMetadata == null) return null;
 
         return new SerieDto(
                 serieMetadata.seriesId(),
@@ -54,5 +56,4 @@ public class SerieMapper {
                 findFrLabel(serieMetadata.label()),
                 findFrLabel(serieMetadata.altLabel()));
     }
-
 }

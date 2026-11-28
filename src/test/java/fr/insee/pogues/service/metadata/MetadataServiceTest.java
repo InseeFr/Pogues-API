@@ -151,7 +151,7 @@ public class MetadataServiceTest {
     }
 
     @Test
-    @DisplayName("Should return empty label when french label does not exist")
+    @DisplayName("Should return null label when french label does not exist")
     void getSerieDetailsById_withoutFrenchLabel() {
 
         SerieMetadata metadata = new SerieMetadata(
@@ -166,8 +166,8 @@ public class MetadataServiceTest {
 
         SerieDto result = metadataService.getSerieDetailsById("S1");
 
-        assertEquals("", result.label());
-        assertEquals("", result.altLabel());
+        assertThat(result.label()).isNull();
+        assertThat(result.altLabel()).isNull();
     }
 
     @Test
