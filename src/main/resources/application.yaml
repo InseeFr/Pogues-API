@@ -135,8 +135,6 @@ spring:
       max-in-memory-size: 24MB
   # to make springfox work
   mvc:
-    pathmatch:
-      matching-strategy: ANT_PATH_MATCHER
     async:
       # Put time out on async requests to 5 minutes (default 30s is too few for visualization of BIG questionnaires)
       request-timeout: 300000

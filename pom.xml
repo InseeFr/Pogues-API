@@ -5,7 +5,7 @@
 	<parent>
 		<groupId>org.springframework.boot</groupId>
 		<artifactId>spring-boot-starter-parent</artifactId>
-		<version>4.1.2</version>
+		<version>4.2.0</version>
 		<relativePath/>
 	</parent>
 
@@ -18,7 +18,7 @@
 	<properties>
 		<!-- Project metadata properties -->
 		<final.asset.name>pogues-bo</final.asset.name>
-		<revision>5.9.2</revision> <!-- Version is managed by git tags -->
+		<revision>5.9.3</revision> <!-- Version is managed by git tags -->
 
 		<!-- Project build properties -->
 		<java.version>25</java.version>
@@ -32,7 +32,7 @@
 		<!-- Version properties not managed by Spring Boot -->
 		<pogues-model.version>2.1.0</pogues-model.version>
 		<fop.version>2.12</fop.version>
-		<springdoc-openapi-ui.version>3.2.0</springdoc-openapi-ui.version>
+		<springdoc-openapi-ui.version>3.2.1</springdoc-openapi-ui.version>
 		<jacoco.version>0.8.16</jacoco.version>
 		<saxon.version>12.10</saxon.version>
 		<postgresql.version>42.7.13</postgresql.version>

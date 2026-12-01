@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import fr.insee.pogues.configuration.log.LogInterceptor;
 import fr.insee.pogues.domain.entity.db.MappingCodesListRegistreDB;
 import fr.insee.pogues.exception.mapping.codes.list.registre.MappingNotFoundException;
@@ -24,6 +23,7 @@ import org.springframework.security.test.context.support.WithAnonymousUser;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.UUID;

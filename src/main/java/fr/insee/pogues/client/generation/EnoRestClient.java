@@ -1,6 +1,5 @@
 package fr.insee.pogues.client.generation;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import fr.insee.pogues.client.generation.exceptions.GenerationException;
 import fr.insee.pogues.client.generation.model.ByteArrayResourceWithFileName;
 import fr.insee.pogues.domain.enums.generation.CollectMode;
