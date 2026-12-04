@@ -44,7 +44,8 @@ class SerieMapperTest {
                 "series-1",
                 "https://example.com/series-1",
                 "French label",
-                "Alternative label"
+                "Alternative label",
+                false
         );
 
         // When

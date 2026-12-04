@@ -9,7 +9,7 @@ import java.util.List;
 public interface MetadataService {
 
     List<Unit> getUnits() throws Exception;
-    List<SerieDto> getAllSeries();
+    List<SerieDto> getAllSeries(Boolean deprecated);
     SerieDto getSerieDetailsById(String serieId);
     List<AgencyDto> getAgencies(String countryFilter);
     AgencyDto createAgency(AgencyDto agency);
@@ -17,4 +17,5 @@ public interface MetadataService {
     Boolean existAgencyMatchingById(String id);
     SerieDto createInternalSerie(SerieDto serie);
     Boolean deleteInternalSerieById(String id);
+    void markInternalSerieAsDeprecated(String id);
 }

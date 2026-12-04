@@ -88,13 +88,13 @@ class MetadataControllerTest {
         @DisplayName("should return list of series")
         void should_return_series_when_series_exist() throws Exception {
             SerieDto serieDto = SerieDto.builder().id("s1").build();
-            when(metadataService.getAllSeries()).thenReturn(List.of(serieDto));
+            when(metadataService.getAllSeries(false)).thenReturn(List.of(serieDto));
 
             mockMvc.perform(get("/api/metadata/series"))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$[0].id").value("s1"));
 
-            verify(metadataService).getAllSeries();
+            verify(metadataService).getAllSeries(false);
         }
     }
 
@@ -310,6 +310,33 @@ class MetadataControllerTest {
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.title").value("Internal Serie not found"))
                     .andExpect(jsonPath("$.detail").value("Serie unknown not found"));
+        }
+    }
+
+    @Nested
+    @DisplayName("PATCH /api/metadata/series/{id}/deprecated")
+    class PatchInternalSerieDeprecated {
+
+        @Test
+        @DisplayName("should mark internal serie as deprecated when id exists")
+        void should_mark_internal_serie_as_deprecated_when_id_exists() throws Exception {
+            mockMvc.perform(patch("/api/metadata/series/{id}/deprecated", "s1").with(csrf()))
+                    .andExpect(status().isOk());
+
+            verify(metadataService).markInternalSerieAsDeprecated("s1");
+        }
+
+        @Test
+        @DisplayName("should return 404 problem detail when internal serie does not exist")
+        void should_return_not_found_when_internal_serie_does_not_exist() throws Exception {
+            doThrow(new InternalSerieNotFound("Serie unknown not found"))
+                    .when(metadataService).markInternalSerieAsDeprecated("unknown");
+
+            mockMvc.perform(patch("/api/metadata/series/{id}/deprecated", "unknown").with(csrf()))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.title").value("Internal Serie not found"))
+                    .andExpect(jsonPath("$.detail").value("Serie unknown not found"))
+                    .andExpect(jsonPath("$.instance").value("/api/metadata/series/unknown/deprecated"));
         }
     }
 }

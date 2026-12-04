@@ -32,6 +32,10 @@ application:
   pogues-model:
     version: @pogues-model.version@
 
+  series:
+    internal:
+      prefix: "pogues_"
+
   # StromaeV1 database (eXist) for visu
   # See source code: https://github.com/InseeFr/Stromae-db
   stromae:

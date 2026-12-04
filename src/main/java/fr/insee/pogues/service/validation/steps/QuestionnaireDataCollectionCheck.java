@@ -30,7 +30,7 @@ public class QuestionnaireDataCollectionCheck implements ValidationStep {
                 .map(Serie::getId)
                 .orElse(null);
 
-        List<String> existingSerieIds = metadataService.getAllSeries().stream().map(SerieDto::id).toList();
+        List<String> existingSerieIds = metadataService.getAllSeries(null).stream().map(SerieDto::id).toList();
 
         if(serieId != null && !existingSerieIds.contains(serieId)){
             return ValidationResult.invalid(String.format("Serie of id:\"%s\" doesn't exist in metadata repository", serieId));

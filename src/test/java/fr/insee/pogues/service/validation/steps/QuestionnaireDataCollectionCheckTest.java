@@ -42,7 +42,7 @@ public class QuestionnaireDataCollectionCheckTest {
         Questionnaire questionnaire = new Questionnaire();
         questionnaire.setDataCollection(dataCollection);
 
-        when(metadataService.getAllSeries())
+        when(metadataService.getAllSeries(null))
                 .thenReturn(List.of(new SerieDto("valid-serie-id", null,null, null)));
 
         ValidationResult validationResult = dataCollectionCheck.validate(questionnaire);
@@ -60,7 +60,7 @@ public class QuestionnaireDataCollectionCheckTest {
         Questionnaire questionnaire = new Questionnaire();
         questionnaire.setDataCollection(dataCollection);
 
-        when(metadataService.getAllSeries())
+        when(metadataService.getAllSeries(null))
                 .thenReturn(List.of(new SerieDto("valid-serie-id", null,null, null)));
 
         ValidationResult validationResult = dataCollectionCheck.validate(questionnaire);
@@ -78,7 +78,7 @@ public class QuestionnaireDataCollectionCheckTest {
         DataCollection dataCollection = new DataCollection();
         noSerie.setDataCollection(dataCollection);
 
-        when(metadataService.getAllSeries())
+        when(metadataService.getAllSeries(null))
                 .thenReturn(List.of(new SerieDto("valid-serie-id", null,null, null)));
 
         assertTrue(dataCollectionCheck.validate(noDataCollection).isValid());

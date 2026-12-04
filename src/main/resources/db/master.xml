@@ -18,4 +18,5 @@
     <include file="changelog/600_questionnaire_release_request.xml" relativeToChangelogFile="true"/>
     <include file="changelog/700_internal_serie.xml" relativeToChangelogFile="true"/>
     <include file="changelog/800_generated_columns.xml" relativeToChangelogFile="true"/>
+    <include file="changelog/900_internal_serie_deprecated.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

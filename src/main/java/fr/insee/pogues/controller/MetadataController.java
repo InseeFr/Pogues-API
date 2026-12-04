@@ -42,11 +42,13 @@ public class MetadataController {
     }
 
     @GetMapping("metadata/series")
-    @Operation(operationId = "getSeries", summary = "Get all series", description = "This will give a list of series via magma fusion", responses = {
+    @Operation(operationId = "getSeries", summary = "Get all series", description = "This will give a list of series via magma fusion and from pogues DB", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SerieDto.class)))) })
     @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
-    public ResponseEntity<List<SerieDto>> getSeries() throws Exception {
-        List<SerieDto> series = metadataService.getAllSeries();
+    public ResponseEntity<List<SerieDto>> getSeries(
+            @Parameter(description = "Only deprecated internal series", schema = @Schema(defaultValue = "false"))
+            @RequestParam(name = "deprecated", defaultValue = "false") boolean deprecated) throws Exception {
+        List<SerieDto> series = metadataService.getAllSeries(deprecated);
         return ResponseEntity.status(HttpStatus.OK).body(series);
     }
 
@@ -105,5 +107,27 @@ public class MetadataController {
     @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
     public void deleteInternalSerie(@PathVariable(value = "id") String id) {
         metadataService.deleteInternalSerieById(id);
+    }
+
+    /**
+     * PATCH /api/metadata/series/{id}/deprecated : Mark a internal serie as deprecated
+     *
+     * @param serieId the id of the internal serie to deprecate
+     * @return 200 OK with confirmation message, or 404/409 error
+     */
+    @PatchMapping("metadata/series/{id}/deprecated")
+    @Operation(
+            operationId = "markInternalSerieAsDeprecated",
+            summary = "Mark a InternalSerie as deprecated",
+            description = "Sets the `isDeprecated` flag to true. A InternalSerie already deprecated cannot be reactivated.",
+            responses = {
+                    @ApiResponse(content = @Content(mediaType = "application/json", schema = @Schema(implementation = Boolean.class)))
+            }
+    )
+    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    public void markInternalSerieAsDeprecated(
+            @Parameter(name = "id", description = "ID of the internal serie to deprecate", required = true, in = ParameterIn.PATH)
+            @PathVariable(value = "id") String serieId) {
+        metadataService.markInternalSerieAsDeprecated(serieId);
     }
 }

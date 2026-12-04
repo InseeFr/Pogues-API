@@ -26,4 +26,7 @@ public class InternalSerieDB {
 
     @Column(name = "alt_label")
     private String altLabel;
+
+    @Column(name = "is_deprecated", nullable = false)
+    private boolean deprecated = false;
 }

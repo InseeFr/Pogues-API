@@ -5,7 +5,6 @@ import fr.insee.pogues.client.metadata.MagmaFusionClient;
 import fr.insee.pogues.client.metadata.exceptions.MetadataRepositoryException;
 import fr.insee.pogues.client.metadata.exceptions.SerieNotFoundException;
 import fr.insee.pogues.client.metadata.model.ddias.Unit;
-import fr.insee.pogues.client.metadata.model.magma.fusion.Serie;
 import fr.insee.pogues.configuration.cache.CacheName;
 import fr.insee.pogues.domain.entity.db.DDIAgencyDB;
 import fr.insee.pogues.domain.entity.db.InternalSerieDB;
@@ -15,8 +14,9 @@ import fr.insee.pogues.model.dto.metadata.AgencyDto;
 import fr.insee.pogues.model.dto.metadata.SerieDto;
 import fr.insee.pogues.persistence.repository.jpa.DDIAgencyRepository;
 import fr.insee.pogues.persistence.repository.jpa.InternalSerieRepository;
-import lombok.AllArgsConstructor;
+import jakarta.annotation.Nullable;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.Caching;
@@ -25,25 +25,37 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 @Service
 @Slf4j
-@AllArgsConstructor
 public class MetadataServiceImpl implements MetadataService {
+
+    public MetadataServiceImpl(DDIASClient ddiasClient,
+                              MagmaFusionClient magmaFusionClient,
+                              DDIAgencyRepository ddiAgencyRepository,
+                              InternalSerieRepository internalSerieRepository,
+                              SerieMapper serieMapper,
+                              @Value("${application.series.internal.prefix}") String internalSeriePrefix) {
+        this.ddiasClient = ddiasClient;
+        this.magmaFusionClient = magmaFusionClient;
+        this.ddiAgencyRepository = ddiAgencyRepository;
+        this.internalSerieRepository = internalSerieRepository;
+        this.serieMapper = serieMapper;
+        this.internalSeriePrefix = internalSeriePrefix;
+    }
 
     /**
      * DDIAS (DDI Access Service) Client is used of units & codeLists (suggester)
      */
-    private DDIASClient ddiasClient;
-    private MagmaFusionClient magmaFusionClient;
-    private DDIAgencyRepository ddiAgencyRepository;
-    private InternalSerieRepository internalSerieRepository;
-    private SerieMapper serieMapper;
+    private final DDIASClient ddiasClient;
+    private final MagmaFusionClient magmaFusionClient;
+    private final DDIAgencyRepository ddiAgencyRepository;
+    private final InternalSerieRepository internalSerieRepository;
+    private final SerieMapper serieMapper;
 
-    private static final String INTERNAL_SERIE_PREFIX_ID = "pogues_";
-    private static final Pattern INTERNAL_SERIE_ID_PATTERN =
-            Pattern.compile("^" + INTERNAL_SERIE_PREFIX_ID + "[a-zA-Z0-9]+$");
+    private static final String DEFAULT_INTERNAL_SERIE_PREFIX_ID = "pogues_";
+
+    private final String internalSeriePrefix;
 
     @Override
     @Cacheable(CacheName.UNITS)
@@ -60,27 +72,35 @@ public class MetadataServiceImpl implements MetadataService {
 
     @Override
     @Cacheable(CacheName.SERIES)
-    public List<SerieDto> getAllSeries() {
-        List<Serie> seriesFromRmes = magmaFusionClient.getSeries();
-        List<InternalSerieDB> internalSeries = internalSerieRepository.findAll();
+    public List<SerieDto> getAllSeries(@Nullable Boolean deprecated) {
+        // if deprecated, we don't recover series from RMeS
+        List<SerieDto> seriesResult = Boolean.TRUE.equals(deprecated)
+                ? new ArrayList<>()
+                : new ArrayList<>(magmaFusionClient.getSeries().stream().map(serieMapper::toDto).toList());
 
-        List<SerieDto> seriesResult = new ArrayList<>();
+        internalSerieRepository.findAllSeries(deprecated).stream()
+                .map(serieMapper::toDto)
+                .forEach(seriesResult::add);
 
-        for (Serie serie : seriesFromRmes) {
-            seriesResult.add(serieMapper.toDto(serie));
-        }
-
-        for(InternalSerieDB serie: internalSeries){
-            seriesResult.add(serieMapper.toDto(serie));
-        }
         return seriesResult;
+    }
+
+
+    @Override
+    @CacheEvict(value = CacheName.SERIES, allEntries = true)
+    public void markInternalSerieAsDeprecated(String internalSerieId) {
+        InternalSerieDB internalSerie = internalSerieRepository
+                .findById(internalSerieId)
+                .orElseThrow(() -> new SerieNotFoundException(String.format("Serie (id:%s) not found", internalSerieId)));
+        internalSerie.setDeprecated(true);
+        internalSerieRepository.save(internalSerie);
     }
 
     @Override
     @Cacheable(CacheName.SERIE)
     public SerieDto getSerieDetailsById(String serieId) {
 
-        if(serieId != null && serieId.startsWith(INTERNAL_SERIE_PREFIX_ID)){
+        if(serieId != null && startsWithInternalPrefix(serieId)) {
             InternalSerieDB internalSerie = internalSerieRepository
                     .findById(serieId)
                     .orElseThrow(() -> new SerieNotFoundException(String.format("Serie (id:%s) not found", serieId)));
@@ -141,7 +161,13 @@ public class MetadataServiceImpl implements MetadataService {
             throw new InternalSerieAlreadyExists("Internal serie with id: " + serie.id() + " already exists");
         }
 
-        InternalSerieDB serieDB = new InternalSerieDB(serie.id(), serie.uri(), serie.label(), serie.altLabel());
+        InternalSerieDB serieDB = new InternalSerieDB();
+        serieDB.setId(serie.id());
+        serieDB.setUri(serie.uri());
+        serieDB.setLabel(serie.label());
+        serieDB.setAltLabel(serie.altLabel());
+        serieDB.setDeprecated(false);
+
         InternalSerieDB created = internalSerieRepository.save(serieDB);
         return serieMapper.toDto(created);
     }
@@ -161,10 +187,27 @@ public class MetadataServiceImpl implements MetadataService {
     }
 
     private void validateInternalSerieId(String serieId) {
-        if(serieId == null || !INTERNAL_SERIE_ID_PATTERN.matcher(serieId).matches()){
+        if(serieId == null) {
+            throw new InternalSerieInvalid("Internal serie id cannot be null");
+        }
+
+        // check if id starts with a valid prefix
+        boolean hasValidPrefix = startsWithInternalPrefix(serieId);
+
+        if(!hasValidPrefix) {
             throw new InternalSerieInvalid(
-                    "Internal serie id must start with '"+INTERNAL_SERIE_PREFIX_ID
-                            +"' and contain only letters or digits, id: "+serieId);
+                    "Internal serie id must start with '" + internalSeriePrefix +
+                    "' or '" + DEFAULT_INTERNAL_SERIE_PREFIX_ID + "' (deprecated), id: " + serieId);
+        }
+
+        String prefix = serieId.startsWith(internalSeriePrefix) ?
+                internalSeriePrefix : DEFAULT_INTERNAL_SERIE_PREFIX_ID;
+        String idWithoutPrefix = serieId.substring(prefix.length());
+
+        // check the part after prefix only contains letter, digits , '-' or '_'
+        if(!idWithoutPrefix.matches("^[a-zA-Z0-9-_]+$")) {
+            throw new InternalSerieInvalid(
+                    "Internal serie id must contain only letters, digits,'-' or '_' after the prefix, id: " + serieId);
         }
     }
 
@@ -179,5 +222,10 @@ public class MetadataServiceImpl implements MetadataService {
             throw new InternalSerieInvalid(
                     "Internal serie altLabel must be shorter than label, id: "+serie.id());
         }
+    }
+
+    private boolean startsWithInternalPrefix(String serieId){
+        return serieId.startsWith(internalSeriePrefix) ||
+                serieId.startsWith(DEFAULT_INTERNAL_SERIE_PREFIX_ID);
     }
 }

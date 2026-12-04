@@ -21,6 +21,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.function.Executable;
+import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
@@ -51,7 +52,7 @@ public class MetadataServiceTest {
 
     @BeforeEach
     void init() {
-        metadataService = new MetadataServiceImpl(ddiasClient, magmaFusionClient, ddiAgencyRepository, internalSerieRepository, new SerieMapper());
+        metadataService = new MetadataServiceImpl(ddiasClient, magmaFusionClient, ddiAgencyRepository, internalSerieRepository, new SerieMapper(), "foo");
     }
 
     @Test
@@ -106,10 +107,10 @@ public class MetadataServiceTest {
                                         new Label("Logements", "fr")
                                 )
                         )));
-        when(internalSerieRepository.findAll())
-                .thenReturn(List.of(new InternalSerieDB("pogues_s1", "uri", "label pogues", "ALT_LABEL")));
+        when(internalSerieRepository.findAllSeries(false))
+                .thenReturn(List.of(new InternalSerieDB("pogues_s1", "uri", "label pogues", "ALT_LABEL", false)));
 
-        List<SerieDto> result = metadataService.getAllSeries();
+        List<SerieDto> result = metadataService.getAllSeries(false);
 
         assertThat(result).hasSize(3);
         assertEquals("S1", result.getFirst().id());
@@ -263,7 +264,8 @@ public class MetadataServiceTest {
                 serieId,
                 "uri:internal:s1",
                 "Série interne",
-                "SERIE_INTERNE"
+                "SERIE_INTERNE",
+                false
         );
 
         when(internalSerieRepository.findById(serieId))
@@ -306,11 +308,28 @@ public class MetadataServiceTest {
 
         when(internalSerieRepository.existsById("pogues_s1")).thenReturn(false);
         when(internalSerieRepository.save(any()))
-                .thenReturn(new InternalSerieDB("pogues_s1", "uri:s1", "Population française", "POP"));
+                .thenReturn(new InternalSerieDB("pogues_s1", "uri:s1", "Population française", "POP", false));
 
         SerieDto result = metadataService.createInternalSerie(input);
 
         assertThat(result.id()).isEqualTo("pogues_s1");
+        assertThat(result.label()).isEqualTo("Population française");
+        assertThat(result.altLabel()).isEqualTo("POP");
+    }
+
+    @Test
+    @DisplayName("Should accept id containing '-' & '_' when create internal serie")
+    void createInternalSerie_successRegexp() {
+        String specialValidId = "pogues_s1-test_TEST42";
+        SerieDto input = new SerieDto(specialValidId, "uri:s1", "Population française", "POP");
+
+        when(internalSerieRepository.existsById(specialValidId)).thenReturn(false);
+        when(internalSerieRepository.save(any()))
+                .thenReturn(new InternalSerieDB(specialValidId, "uri:s1", "Population française", "POP", false));
+
+        SerieDto result = metadataService.createInternalSerie(input);
+
+        assertThat(result.id()).isEqualTo(specialValidId);
         assertThat(result.label()).isEqualTo("Population française");
         assertThat(result.altLabel()).isEqualTo("POP");
     }
@@ -405,5 +424,82 @@ public class MetadataServiceTest {
                 .isInstanceOf(InternalSerieNotFound.class);
 
         verify(internalSerieRepository, never()).deleteById(any());
+    }
+
+    @Test
+    @DisplayName("Should return only internal series and skip Magma when deprecated is true")
+    void getAllSeries_deprecatedTrue_returnsOnlyInternalSeries() {
+        when(internalSerieRepository.findAllSeries(true))
+                .thenReturn(List.of(
+                        new InternalSerieDB("pogues_old", "uri:old", "Ancienne série", "OLD", true)
+                ));
+
+        List<SerieDto> result = metadataService.getAllSeries(true);
+
+        assertThat(result).containsExactly(
+                new SerieDto("pogues_old", "uri:old", "Ancienne série", "OLD")
+        );
+
+        verifyNoInteractions(magmaFusionClient);
+    }
+
+    @Test
+    @DisplayName("Should return an empty list without calling Magma when deprecated is true and no deprecated internal series exist")
+    void getAllSeries_deprecatedTrue_noInternalSeries() {
+        when(internalSerieRepository.findAllSeries(true)).thenReturn(List.of());
+
+        List<SerieDto> result = metadataService.getAllSeries(true);
+
+        assertThat(result).isEmpty();
+
+        verifyNoInteractions(magmaFusionClient);
+    }
+
+    @Test
+    @DisplayName("Should return internal and Magma series when deprecated filter is not provided")
+    void getAllSeries_deprecatedNull_returnsAllSeries() {
+        when(internalSerieRepository.findAllSeries(null))
+                .thenReturn(List.of(
+                        new InternalSerieDB("pogues_s1", "uri:internal", "Série interne", "INT", false)
+                ));
+        when(magmaFusionClient.getSeries())
+                .thenReturn(List.of(
+                        new Serie("S1", "uri:s1", List.of(new Label("Population française", "fr")))
+                ));
+
+        List<SerieDto> result = metadataService.getAllSeries(null);
+
+        assertThat(result)
+                .extracting(SerieDto::id)
+                .containsExactlyInAnyOrder("pogues_s1", "S1");
+    }
+
+    @Test
+    @DisplayName("Should mark internal serie as deprecated and persist it")
+    void markInternalSerieAsDeprecated_success() {
+        InternalSerieDB internalSerie =
+                new InternalSerieDB("pogues_s1", "uri:s1", "Population française", "POP", false);
+
+        when(internalSerieRepository.findById("pogues_s1")).thenReturn(Optional.of(internalSerie));
+
+        metadataService.markInternalSerieAsDeprecated("pogues_s1");
+
+        ArgumentCaptor<InternalSerieDB> captor = ArgumentCaptor.forClass(InternalSerieDB.class);
+        verify(internalSerieRepository).save(captor.capture());
+
+        assertThat(captor.getValue().getId()).isEqualTo("pogues_s1");
+        assertThat(captor.getValue().isDeprecated()).isTrue();
+    }
+
+    @Test
+    @DisplayName("Should throw SerieNotFoundException and not save when internal serie does not exist")
+    void markInternalSerieAsDeprecated_notFound() {
+        when(internalSerieRepository.findById("pogues_unknown")).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> metadataService.markInternalSerieAsDeprecated("pogues_unknown"))
+                .isInstanceOf(SerieNotFoundException.class)
+                .hasMessage("Serie (id:pogues_unknown) not found");
+
+        verify(internalSerieRepository, never()).save(any());
     }
 }
