@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.mapper.ArticulationMapper;
 import fr.insee.pogues.mapper.VariablesMapper;
 import fr.insee.pogues.model.Articulation;
@@ -47,7 +46,7 @@ public class ArticulationController {
 			@ApiResponse(responseCode = "422", description = "Questionnaire does not have a roundabout"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@GetMapping("/questionnaire/{questionnaireId}/articulation")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<ArticulationDTO> getQuestionnaireArticulation(
 			@PathVariable(value = "questionnaireId") String questionnaireId
 	) throws Exception {
@@ -64,7 +63,7 @@ public class ArticulationController {
 			@ApiResponse(responseCode = "422", description = "Questionnaire does not have a roundabout"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@GetMapping("/questionnaire/{questionnaireId}/version/{versionId}/articulation")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
 	public ResponseEntity<ArticulationDTO> getQuestionnaireVersionArticulation(
 			@PathVariable(value = "questionnaireId") String ignoredQuestionnaireId,
 			@PathVariable(value = "versionId") UUID versionId
@@ -82,7 +81,7 @@ public class ArticulationController {
 			@ApiResponse(responseCode = "422", description = "Questionnaire does not have a roundabout"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@GetMapping("/questionnaire/{questionnaireId}/articulation/variables")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<List<VariableDTO>> getQuestionnaireArticulationVariables(
 			@PathVariable(value = "questionnaireId") String questionnaireId
 	) throws Exception {
@@ -99,7 +98,7 @@ public class ArticulationController {
 			@ApiResponse(responseCode = "422", description = "Questionnaire does not have a roundabout"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@PutMapping("/questionnaire/{questionnaireId}/articulation")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<JsonNode> upsertQuestionnaireArticulation(
 			@PathVariable(value = "questionnaireId") String questionnaireId,
 			@RequestBody ArticulationDTO articulationDTO
@@ -119,7 +118,7 @@ public class ArticulationController {
 			@ApiResponse(responseCode = "422", description = "Questionnaire does not have a roundabout"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@DeleteMapping("/questionnaire/{questionnaireId}/articulation")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<JsonNode> deleteQuestionnaireArticulation(
 			@PathVariable(value = "questionnaireId") String questionnaireId
 	) throws Exception {

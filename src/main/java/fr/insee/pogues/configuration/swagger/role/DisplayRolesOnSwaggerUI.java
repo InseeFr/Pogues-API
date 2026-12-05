@@ -31,7 +31,7 @@ public class DisplayRolesOnSwaggerUI implements OperationCustomizer {
         description.append(AUTHORIZED_ROLES);
         String roles = preAuthorizeAnnotation.value();
         for(RoleUIMapper roleUIMapper : RoleUIMapper.values()) {
-            if(roles.contains(roleUIMapper.getRoleExpression())) {
+            if(roleUIMapper.matches(roles)) {
                 description
                         .append(roleUIMapper.name())
                         .append(" / ");

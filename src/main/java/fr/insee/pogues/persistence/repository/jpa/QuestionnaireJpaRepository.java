@@ -46,4 +46,10 @@ public interface QuestionnaireJpaRepository extends JpaRepository<QuestionnaireE
 
     @Query("SELECT q.owner FROM QuestionnaireEntity q WHERE q.id = :id")
     Optional<String> findOwnerById(@Param("id") String id);
+
+    /**
+     * @return the serie id of the questionnaire; empty if the questionnaire does not exist or has no serie
+     */
+    @Query("SELECT q.serieId FROM QuestionnaireEntity q WHERE q.id = :id")
+    Optional<String> findSerieIdById(@Param("id") String id);
 }

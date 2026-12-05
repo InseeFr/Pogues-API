@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.service.QuestionnaireMetadataService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -44,7 +43,7 @@ public class QuestionnaireMetadataController {
             @ApiResponse(responseCode = "500", description = "Internal server error")
     })
     @GetMapping(value = "/{poguesId}/zip-metadata", produces = "application/zip")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #poguesId)")
     public ResponseEntity<byte[]> getMetadataZip(@PathVariable String poguesId) {
         if (poguesId == null || poguesId.trim().isEmpty()) {
             throw new IllegalArgumentException("Pogues ID cannot be null or empty");

@@ -1,5 +1,6 @@
 package fr.insee.pogues.controller;
 
+import fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie.SerieSecurityTestConfig;
 import fr.insee.pogues.configuration.log.LogInterceptor;
 import fr.insee.pogues.domain.entity.db.MappingCodesListRegistreDB;
 import fr.insee.pogues.exception.mapping.codes.list.registre.MappingNotFoundException;
@@ -17,6 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.test.context.support.WithAnonymousUser;
@@ -35,6 +37,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @EnableMethodSecurity
+@Import(SerieSecurityTestConfig.class)
 @WebMvcTest(MappingCodesListRegistreController.class)
 class MappingCodesListRegistreControllerTest {
 

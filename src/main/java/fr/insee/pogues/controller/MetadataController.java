@@ -1,7 +1,6 @@
 package fr.insee.pogues.controller;
 
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.client.metadata.model.ddias.Unit;
 import fr.insee.pogues.model.dto.metadata.AgencyDto;
 import fr.insee.pogues.model.dto.metadata.SerieDto;
@@ -35,7 +34,7 @@ public class MetadataController {
     @GetMapping("metadata/units")
     @Operation(operationId = "getUnits", summary = "Get units measure", description = "This will give a list of objects containing the uri and the label for all units", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = Unit.class)))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
     public ResponseEntity<List<Unit>> getUnits() throws Exception {
         List<Unit> units = metadataService.getUnits();
         return ResponseEntity.status(HttpStatus.OK).body(units);
@@ -44,7 +43,7 @@ public class MetadataController {
     @GetMapping("metadata/series")
     @Operation(operationId = "getSeries", summary = "Get all series", description = "This will give a list of series via magma fusion and from pogues DB", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = SerieDto.class)))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
     public ResponseEntity<List<SerieDto>> getSeries(
             @Parameter(description = "Only deprecated internal series", schema = @Schema(defaultValue = "false"))
             @RequestParam(name = "deprecated", defaultValue = "false") boolean deprecated) throws Exception {
@@ -56,7 +55,7 @@ public class MetadataController {
     @GetMapping("metadata/series/{id}")
     @Operation(operationId = "getSerieById", summary = "Get details of serie by id", description = "This will give a list of series via magma fusion", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", schema = @Schema(implementation = SerieDto.class))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'SERIE', #id)")
     public ResponseEntity<SerieDto> getSerieById(
             @PathVariable(value = "id") String id) {
         SerieDto serie = metadataService.getSerieDetailsById(id);
@@ -66,7 +65,7 @@ public class MetadataController {
     @GetMapping("agencies")
     @Operation(operationId = "getAgencies", summary = "Get DDI Agencies", description = "This will give a list Agency of DDI Alliance https://registry.ddialliance.org/Agency", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = AgencyDto.class)))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
     public ResponseEntity<List<AgencyDto>> getAgencies(
             @Parameter(name = "country", in = ParameterIn.QUERY)
             @RequestParam(value = "country", required = false) String countryFilter
@@ -78,7 +77,7 @@ public class MetadataController {
     @PostMapping("agencies")
     @Operation(operationId = "postAgencies", summary = "Add DDI Agency", description = "This will add Agency of DDI Alliance to pogues DB", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = AgencyDto.class)))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'ADMIN', 'WRITE', null, null)")
     public ResponseEntity<AgencyDto> postAgencies(@RequestBody AgencyDto agencyDto) {
         AgencyDto createdAgency = metadataService.createAgency(agencyDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdAgency);
@@ -87,7 +86,7 @@ public class MetadataController {
     @DeleteMapping("agencies/{id}")
     @Operation(operationId = "deleteAgencies", summary = "Delete DDI Agency", description = "This will delete Agency of DDI Alliance from pogues DB, according to it's id", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = AgencyDto.class)))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'ADMIN', 'DELETE', null, null)")
     public void deleteAgencies(@PathVariable(value = "id") String id) {
         metadataService.deleteAgencyById(id);
     }
@@ -95,7 +94,7 @@ public class MetadataController {
     @PostMapping("metadata/series")
     @Operation(operationId = "postInternalSerie", summary = "Add internal serie", description = "This will add an internal serie to pogues DB", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", schema = @Schema(implementation = SerieDto.class))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'ADMIN', 'WRITE', null, null)")
     public ResponseEntity<SerieDto> postInternalSerie(@RequestBody SerieDto serieDto) {
         SerieDto createdSerie = metadataService.createInternalSerie(serieDto);
         return ResponseEntity.status(HttpStatus.CREATED).body(createdSerie);
@@ -104,7 +103,7 @@ public class MetadataController {
     @DeleteMapping("metadata/series/{id}")
     @Operation(operationId = "deleteInternalSerie", summary = "Delete internal serie", description = "This will delete an internal serie from pogues DB, according to it's id", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", schema = @Schema(implementation = Boolean.class))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'ADMIN', 'DELETE', null, null)")
     public void deleteInternalSerie(@PathVariable(value = "id") String id) {
         metadataService.deleteInternalSerieById(id);
     }
@@ -124,7 +123,7 @@ public class MetadataController {
                     @ApiResponse(content = @Content(mediaType = "application/json", schema = @Schema(implementation = Boolean.class)))
             }
     )
-    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'ADMIN', 'WRITE', null, null)")
     public void markInternalSerieAsDeprecated(
             @Parameter(name = "id", description = "ID of the internal serie to deprecate", required = true, in = ParameterIn.PATH)
             @PathVariable(value = "id") String serieId) {

@@ -1,4 +1,4 @@
-package fr.insee.pogues.configuration.auth.security.restrictions;
+package fr.insee.pogues.configuration.auth.security.restrictions.stamp;
 
 import fr.insee.pogues.configuration.auth.user.User;
 

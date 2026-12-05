@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.domain.entity.db.MappingCodesListRegistreDB;
 import fr.insee.pogues.mapper.MappingCodesListRegistreMapper;
 import fr.insee.pogues.model.dto.mapping.codes.list.registre.MappingCodesListRegistreCreateDTO;
@@ -27,7 +26,7 @@ public class MappingCodesListRegistreController {
     private final MappingCodesListRegistreMapper mapper;
 
     @PostMapping
-    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'ADMIN', 'WRITE', null, null)")
     public ResponseEntity<MappingCodesListRegistreResponseDTO> create(
             @Valid @RequestBody MappingCodesListRegistreCreateDTO dto) {
 
@@ -42,7 +41,7 @@ public class MappingCodesListRegistreController {
     }
 
     @GetMapping
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
     public ResponseEntity<List<MappingCodesListRegistreResponseDTO>> getAll() {
 
         List<MappingCodesListRegistreResponseDTO> response =
@@ -55,7 +54,7 @@ public class MappingCodesListRegistreController {
     }
 
     @PutMapping("/{id}")
-    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'ADMIN', 'WRITE', null, null)")
     public ResponseEntity<MappingCodesListRegistreResponseDTO> update(
             @PathVariable Long id,
             @Valid @RequestBody MappingCodesListRegistreUpdateDTO dto) {
@@ -70,7 +69,7 @@ public class MappingCodesListRegistreController {
     }
 
     @DeleteMapping("/{id}")
-    @PreAuthorize(AuthorityPrivileges.HAS_ADMIN_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'ADMIN', 'DELETE', null, null)")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
 
         service.delete(id);

@@ -1,7 +1,6 @@
 package fr.insee.pogues.controller;
 
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.configuration.auth.user.UserProvider;
 import fr.insee.pogues.model.dto.release.*;
 import fr.insee.pogues.service.release.ReleaseRecoveryService;
@@ -40,7 +39,7 @@ public class ReleaseController {
     @PostMapping("/{poguesId}/releases")
     @Operation(operationId = "createRelease", summary = "Launch Release process", description = "Launch release process in registry API by its Pogues ID.", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", schema = @Schema(implementation = ReleaseRequestDto.class))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'PUBLISH', 'QUESTIONNAIRE', #createReleaseRequestDto.poguesId())")
     public ResponseEntity<ReleaseRequestDto> createRelease(
             Authentication authentication,
             @PathVariable String poguesId,
@@ -63,7 +62,7 @@ public class ReleaseController {
     @GetMapping("/{poguesId}/release-requests")
     @Operation(operationId = "getPendingReleaseRequests", summary = "Returns list of Release Requests", description = "Returns list of Release Requests by its Pogues ID (not the COMPLETED ones)", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json",  array = @ArraySchema(schema = @Schema(implementation = ReleaseRequestDto.class)))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'RELEASES', #poguesId)")
     public ResponseEntity<List<ReleaseRequestDto>> getPendingReleaseRequests(@PathVariable String poguesId) {
         if (poguesId == null || poguesId.trim().isEmpty()) {
             throw new IllegalArgumentException(POGUES_ID_NULL_ERROR);
@@ -76,7 +75,7 @@ public class ReleaseController {
     @GetMapping("/{poguesId}/releases")
     @Operation(operationId = "getReleases", summary = "Returns list of Release COMPLETED in registry", description = "Returns list of Releases by its Pogues ID completed in registry", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json",  array = @ArraySchema(schema = @Schema(implementation = ReleaseDto.class)))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'RELEASES', #poguesId)")
     public ResponseEntity<List<ReleaseDto>> getReleases(@PathVariable String poguesId) {
         if (poguesId == null || poguesId.trim().isEmpty()) {
             throw new IllegalArgumentException(POGUES_ID_NULL_ERROR);
@@ -88,7 +87,7 @@ public class ReleaseController {
 
     @DeleteMapping("/{poguesId}/release-requests/{releaseRequestId}")
     @Operation(operationId = "deleteFailedReleaseRequests", summary = "Delete a FAILED release request", description = "Delete a release request according its ID, only if status is FAILED")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'DELETE', 'RELEASE', #releaseRequestId)")
     public void deleteFailedReleaseRequests(
             @PathVariable String poguesId,
             @PathVariable Long releaseRequestId) {

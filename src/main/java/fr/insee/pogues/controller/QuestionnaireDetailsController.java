@@ -1,7 +1,6 @@
 package fr.insee.pogues.controller;
 
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.configuration.properties.ApplicationProperties;
 import fr.insee.pogues.model.dto.details.QuestionnaireDetailsDto;
 import fr.insee.pogues.service.QuestionnaireDetailsService;
@@ -16,6 +15,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -35,7 +35,7 @@ public class QuestionnaireDetailsController {
     @GetMapping("/questionnaire/{poguesId}/details")
     @Operation(operationId = "getQuestionnaireDetails", summary = "Get details of Questionnaire", description = "This will give all details of Questionnaire", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuestionnaireDetailsDto.class))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #poguesId)")
     public ResponseEntity<QuestionnaireDetailsDto> getQuestionnaireDetails(
             @PathVariable(value = "poguesId") String poguesId) throws Exception {
         QuestionnaireDetailsDto questionnaireDetails = questionnaireDetailsService.getQuestionnaireDetailsById(poguesId);
@@ -46,7 +46,7 @@ public class QuestionnaireDetailsController {
     @GetMapping("/questionnaire/{poguesId}/version/{versionId}/details")
     @Operation(operationId = "getQuestionnaireVersionDetails", summary = "Get details from a questionnaire's backup", description = "This will give all details of questionnaire's backup", responses = {
             @ApiResponse(content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuestionnaireDetailsDto.class))) })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
     public ResponseEntity<QuestionnaireDetailsDto> getQuestionnaireVersionDetails(
             @PathVariable(value = "poguesId") String ignoredQuestionnaireId,
             @PathVariable(value = "versionId") UUID versionId) throws Exception {
@@ -61,12 +61,14 @@ public class QuestionnaireDetailsController {
             @ApiResponse(responseCode = "201", description = "Created",
                     content = @Content(mediaType = "application/json", schema = @Schema(implementation = QuestionnaireDetailsDto.class))),
             @ApiResponse(responseCode = "400", description = "Invalid"),
+            @ApiResponse(responseCode = "403", description = "Permission denied"),
             @ApiResponse(responseCode = "409", description = "Entity already exists"),
     })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'WRITE', null, null)")
     public ResponseEntity<QuestionnaireDetailsDto> createQuestionnaireFromDetails(
-            @Valid @RequestBody QuestionnaireDetailsDto questionnaireDetailsDto) throws Exception {
-        QuestionnaireDetailsDto createdQuestionnaire = questionnaireDetailsService.createQuestionnaireFromDetails(questionnaireDetailsDto);
+            @Valid @RequestBody QuestionnaireDetailsDto questionnaireDetailsDto,
+            Authentication authentication) throws Exception {
+        QuestionnaireDetailsDto createdQuestionnaire = questionnaireDetailsService.createQuestionnaireFromDetails(questionnaireDetailsDto, authentication);
         String questionnaireUri = String.format("%s://%s/api/persistence/questionnaire/%s",
                 applicationProperties.scheme(),
                 applicationProperties.host(),
@@ -77,11 +79,17 @@ public class QuestionnaireDetailsController {
 
     @PutMapping("/questionnaire/{poguesId}/details")
     @Operation(operationId = "updateQuestionnaireDetails", summary = "Update details of a questionnaire", description = "This will update all details of questionnaire")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Updated"),
+            @ApiResponse(responseCode = "400", description = "Invalid"),
+            @ApiResponse(responseCode = "403", description = "Permission denied"),
+    })
+    @PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #poguesId)")
     public void updateQuestionnaireDetails(
             @PathVariable(value = "poguesId") String poguesId,
-            @Valid @RequestBody QuestionnaireDetailsDto questionnaireDetailsDto) throws Exception {
-            questionnaireDetailsService.updateQuestionnaireDetailsById(poguesId, questionnaireDetailsDto);
+            @Valid @RequestBody QuestionnaireDetailsDto questionnaireDetailsDto,
+            Authentication authentication) throws Exception {
+        questionnaireDetailsService.updateQuestionnaireDetailsById(poguesId, questionnaireDetailsDto, authentication);
     }
 
 }

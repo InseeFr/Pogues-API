@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.model.dto.nomenclatures.NomenclatureDTO;
 import fr.insee.pogues.model.dto.nomenclatures.NomenclatureUrlDTO;
 import fr.insee.pogues.service.NomenclatureService;
@@ -45,7 +44,7 @@ public class NomenclatureController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = ExtendedNomenclatureDTO.class))) }),
             @ApiResponse(responseCode = "404", description = "Not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaires/{questionnaireId}/nomenclatures")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<List<ExtendedNomenclatureDTO>> getQuestionnaireNomenclatures(
             @PathVariable(value = "questionnaireId") String questionnaireId
     ) throws Exception {
@@ -58,7 +57,7 @@ public class NomenclatureController {
             @ApiResponse(responseCode = "200", description = "Success", content = {@Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = ExtendedNomenclatureDTO.class))) }),
             @ApiResponse(responseCode = "404", description = "Version not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaires/{questionnaireId}/version/{versionId}/nomenclatures")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
     public ResponseEntity<List<ExtendedNomenclatureDTO>> getQuestionnaireVersionNomenclatures(
             @PathVariable(value = "questionnaireId") String ignoredQuestionnaireId,
             @PathVariable(value = "versionId") UUID versionId
@@ -72,7 +71,7 @@ public class NomenclatureController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = NomenclatureUrlDTO.class))) }),
             @ApiResponse(responseCode = "404", description = "Not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaires/{questionnaireId}/nomenclatures/urls")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<List<NomenclatureUrlDTO>> getQuestionnaireNomenclatureUrls(
             @PathVariable(value = "questionnaireId") String questionnaireId
     ) throws Exception {
@@ -87,7 +86,7 @@ public class NomenclatureController {
             }),
     })
     @GetMapping("/nomenclatures")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
     public ResponseEntity<List<NomenclatureDTO>> getAllNomenclatures() throws Exception {
         List<NomenclatureDTO> nomenclatures = nomenclatureService.getAllNomenclatures();
         return ResponseEntity.status(HttpStatus.OK).body(nomenclatures);

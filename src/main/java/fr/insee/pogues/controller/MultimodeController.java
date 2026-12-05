@@ -1,7 +1,6 @@
 package fr.insee.pogues.controller;
 
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.mapper.MultimodeMapper;
 import fr.insee.pogues.model.Multimode;
 import fr.insee.pogues.model.dto.multimode.MultimodeDTO;
@@ -43,7 +42,7 @@ public class MultimodeController {
 			@ApiResponse(responseCode = "404", description = "Questionnaire not found"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@GetMapping("/questionnaire/{questionnaireId}/multimode")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<MultimodeDTO> getQuestionnaireMultimode(
 			@PathVariable(value = "questionnaireId") String questionnaireId
 	) throws Exception {
@@ -59,7 +58,7 @@ public class MultimodeController {
 			@ApiResponse(responseCode = "404", description = "Questionnaire not found"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@GetMapping("/questionnaire/{questionnaireId}/version/{versionId}/multimode")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
 	public ResponseEntity<MultimodeDTO> getQuestionnaireVersionMultimode(
 			@PathVariable(value = "questionnaireId") String ignoredQuestionnaireId,
 			@PathVariable(value = "versionId") UUID versionId
@@ -76,7 +75,7 @@ public class MultimodeController {
 			@ApiResponse(responseCode = "404", description = "Questionnaire not found"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@PutMapping("/questionnaire/{questionnaireId}/multimode")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<JsonNode> upsertQuestionnaireMultimode(
 			@PathVariable(value = "questionnaireId") String questionnaireId,
 			@RequestBody MultimodeDTO multimodeDTO
@@ -95,7 +94,7 @@ public class MultimodeController {
 			@ApiResponse(responseCode = "404", description = "Questionnaire not found"),
 			@ApiResponse(responseCode = "422", description = "Questionnaire is not in VTL") })
 	@DeleteMapping("/questionnaire/{questionnaireId}/multimode")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<JsonNode> deleteQuestionnaireMultimode(
 			@PathVariable(value = "questionnaireId") String questionnaireId
 	) throws Exception {

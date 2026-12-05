@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.service.modelcleaning.ModelCleaningService;
 import fr.insee.pogues.transforms.PipeLine;
 import fr.insee.pogues.transforms.visualize.*;
@@ -73,7 +72,7 @@ public class ModelTransform {
 
 	@PostMapping(path = "visualize-spec", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
 	@Operation(summary = "Get visualization spec from JSON serialized Pogues entity")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
 	public ResponseEntity<StreamingResponseBody> visualizeSpecFromBody(@RequestBody String request,
 			@RequestParam(name = "references", defaultValue = "false") Boolean ref) {
 		log.info("Visualize questionnaire specifications (ODT format)...");
@@ -107,7 +106,7 @@ public class ModelTransform {
 
 	@PostMapping(path = "visualize-ddi", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
 	@Operation(summary = "Get visualization DDI file from JSON serialized Pogues entity")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
 	public ResponseEntity<StreamingResponseBody> visualizeDDIFromBody(@RequestBody String request,
 			@RequestParam(name = "references", defaultValue = "false") Boolean ref) {
 		PipeLine pipeline = new PipeLine();
@@ -139,7 +138,7 @@ public class ModelTransform {
 
 	@PostMapping(path = "visualize-pdf", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
 	@Operation(summary = "Get visualization PDF questionnaire from JSON serialized Pogues entity")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
 	public ResponseEntity<StreamingResponseBody> visualizePDFFromBody(@RequestBody String request,
 			@RequestParam(name = "references", defaultValue = "false") Boolean ref) {
 		log.info("Visualize questionnaire in paper (PDF) format...");
@@ -170,7 +169,7 @@ public class ModelTransform {
 
 	@PostMapping(path = "ddi2pdf", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
 	@Operation(summary = "Get visualization PDF questionnaire from DDI questionnaire")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'TRANSFORM', 'QUESTIONNAIRE', null)")
 	public ResponseEntity<StreamingResponseBody> ddi2pdfWithParamTest(@RequestBody String questDDI,
 			@RequestParam(name = "columns") ColumnsEnum columns,
 			@RequestParam(name = "orientation") OrientationEnum orientation,
@@ -213,7 +212,7 @@ public class ModelTransform {
 
 	@PostMapping(path = "fo2pdf", consumes = MediaType.APPLICATION_XML_VALUE, produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
 	@Operation(summary = "Get visualization PDF questionnaire from FO questionnaire")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'TRANSFORM', 'QUESTIONNAIRE', null)")
 	public ResponseEntity<StreamingResponseBody> fo2Pdf(@RequestBody String questFO) {
 		ByteArrayOutputStream boas = null;
 		String questionnaireName = "pdf";
@@ -241,7 +240,7 @@ public class ModelTransform {
 			@ApiResponse(responseCode = "200", description = "OK"),
 			@ApiResponse(responseCode = "500", description = "Error")
 	})
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'TRANSFORM', 'QUESTIONNAIRE', null)")
 	public ResponseEntity<StreamingResponseBody> json2XML(@RequestBody String questJson) {
 		String questionnaire = "xforms";
 		return transform(string2InputStream(questJson), jsonToXML,
@@ -254,7 +253,7 @@ public class ModelTransform {
 			@ApiResponse(responseCode = "200", description = "OK"),
 			@ApiResponse(responseCode = "500", description = "Error") })
 	@ResponseBody
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'TRANSFORM', 'QUESTIONNAIRE', null)")
 	public ResponseEntity<StreamingResponseBody> xml2Json(@RequestBody String questXML) {
 		String questionnaire = "xforms";
 		return transform(new ByteArrayInputStream(questXML.getBytes(StandardCharsets.UTF_8)), xmlToJson,
@@ -267,7 +266,7 @@ public class ModelTransform {
 			@ApiResponse(responseCode = "200", description = "OK"),
 			@ApiResponse(responseCode = "500", description = "Error") })
 	@ResponseBody
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'TRANSFORM', 'QUESTIONNAIRE', null)")
 	public ResponseEntity<String> jsonRef2JsonDeref(@RequestBody String questJson) throws Exception {
 		Map<String, Object> params = new HashMap<>();
 		params.put("needDeref", true);

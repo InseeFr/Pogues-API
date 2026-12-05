@@ -60,7 +60,7 @@ class QuestionnaireDetailsControllerValidationTest {
     @Test
     @DisplayName("Should create a questionnaire when details are valid")
     void createQuestionnaireFromDetails_success() throws Exception {
-        Mockito.when(questionnaireDetailsService.createQuestionnaireFromDetails(any()))
+        Mockito.when(questionnaireDetailsService.createQuestionnaireFromDetails(any(), any()))
                 .thenReturn(new QuestionnaireDetailsDto("m5noru0h", "ENQLOG2026", "Enquête logement 2026", null,
                         List.of(SurveyModeEnum.CAWI), "fr.insee", "DR59-SNDI59"));
 
@@ -92,7 +92,7 @@ class QuestionnaireDetailsControllerValidationTest {
                         .content(VALID_DETAILS)
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 .andExpect(status().isOk());
-        Mockito.verify(questionnaireDetailsService).updateQuestionnaireDetailsById(eq("m5noru0h"), any());
+        Mockito.verify(questionnaireDetailsService).updateQuestionnaireDetailsById(eq("m5noru0h"), any(), any());
     }
 
     @Test
@@ -110,7 +110,7 @@ class QuestionnaireDetailsControllerValidationTest {
     @Test
     @DisplayName("Should send back a 400 when serie or agency are rejected by the service")
     void createQuestionnaireFromDetails_invalidMetadata() throws Exception {
-        Mockito.when(questionnaireDetailsService.createQuestionnaireFromDetails(any()))
+        Mockito.when(questionnaireDetailsService.createQuestionnaireFromDetails(any(), any()))
                 .thenThrow(new QuestionnaireDetailsInvalidException("DDI Agency \"fr.insee\" doesn't exist"));
 
         mockMvc.perform(post("/api/persistence/questionnaires/details")

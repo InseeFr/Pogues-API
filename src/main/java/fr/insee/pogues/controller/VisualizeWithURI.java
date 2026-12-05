@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.model.EnoContext;
 import fr.insee.pogues.service.modelcleaning.ModelCleaningService;
 import fr.insee.pogues.service.validation.ModelValidationService;
@@ -60,7 +59,7 @@ public class VisualizeWithURI {
     @PostMapping(path = "visualize/{dataCollection}/{questionnaire}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get visualization URI from JSON serialized Pogues entity", description = "dataCollection MUST refer to the name attribute owned by the nested DataCollectionObject")
     @io.swagger.v3.oas.annotations.parameters.RequestBody(description = "JSON representation of the Pogues Model")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
     public ResponseEntity<String> visualizeFromBody(
             @RequestBody String request,
             @PathVariable(value = "dataCollection") String dataCollection,
@@ -88,7 +87,7 @@ public class VisualizeWithURI {
 
     @PostMapping(path = "visualize-queen-telephone/{questionnaire}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get visualization URI CATI Queen from JSON serialized Pogues entity", description = "Get visualization URI CATI Queen from JSON serialized Pogues entity")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
     public ResponseEntity<String> visualizeCatiQueenFromBody(
             @RequestBody String request,
             @PathVariable(value = "questionnaire") String questionnaireName,
@@ -113,7 +112,7 @@ public class VisualizeWithURI {
 
     @PostMapping(path = "visualize-queen/{questionnaire}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get visualization URI CAPI Queen from JSON serialized Pogues entity", description = "Get visualization URI CAPI Queen from JSON serialized Pogues entity")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
     public ResponseEntity<String> visualizeQueenFromBody(
             @RequestBody String request,
             @PathVariable(value = "questionnaire") String questionnaireName,
@@ -138,7 +137,7 @@ public class VisualizeWithURI {
 
     @PostMapping(path = "visualize-stromae-v3/{questionnaire}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get visualization URI Stromae V3 from JSON serialized Pogues entity", description = "Get visualization URI Stromae V3 from JSON serialized Pogues entity")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
     public ResponseEntity<String> visualizeStromaeV3FromBody(
             @RequestBody String request,
             @PathVariable(value = "questionnaire") String questionnaireName,
@@ -168,7 +167,7 @@ public class VisualizeWithURI {
 
     @PostMapping(path = "visualize-from-ddi/{dataCollection}/{questionnaire}", consumes = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "Get visualization URI from DDI questionnaire", description = "dataCollection MUST refer to the name attribute owned by the nested DataCollectionObject")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
     public ResponseEntity<String> visualizeFromDDIBody(
             @RequestBody String request,
             @PathVariable(value = "dataCollection") String dataCollection,
@@ -191,7 +190,7 @@ public class VisualizeWithURI {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "OK"),
             @ApiResponse(responseCode = "500", description = "Error") })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'VISUALIZE', 'QUESTIONNAIRE', null)")
     public String xForm2URI(
             @RequestBody String questXforms,
             @PathVariable(value = "dataCollection") String dataCollection,

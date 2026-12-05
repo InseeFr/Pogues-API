@@ -1,6 +1,10 @@
 package fr.insee.pogues.service;
 
+import fr.insee.pogues.configuration.auth.security.AccessRequest.RequiredProfile;
+import fr.insee.pogues.configuration.auth.security.AccessRequest.Resource;
+import fr.insee.pogues.configuration.auth.security.AccessSecurity;
 import fr.insee.pogues.exception.details.QuestionnaireDetailsInvalidException;
+import fr.insee.pogues.exception.details.QuestionnaireDetailsSerieForbiddenException;
 import fr.insee.pogues.model.*;
 import fr.insee.pogues.model.dto.details.QuestionnaireDetailsDto;
 import fr.insee.pogues.persistence.service.IQuestionnaireService;
@@ -14,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.core.Authentication;
 
 import java.util.List;
 import java.util.UUID;
@@ -38,6 +43,11 @@ class QuestionnaireDetailsServiceTest {
     @Mock
     private QuestionnaireDataCollectionCheck questionnaireDataCollectionCheck;
 
+    @Mock
+    private AccessSecurity accessSecurity;
+
+    @Mock
+    private Authentication authentication;
 
     private QuestionnaireDetailsService questionnaireDetailsService;
 
@@ -46,7 +56,7 @@ class QuestionnaireDetailsServiceTest {
         questionnaireDetailsService =
                 new QuestionnaireDetailsService(
                         questionnaireService, versionService,
-                        questionnaireDDIAgencyCheck, questionnaireDataCollectionCheck);
+                        questionnaireDDIAgencyCheck, questionnaireDataCollectionCheck, accessSecurity);
     }
 
     @Test
@@ -85,6 +95,7 @@ class QuestionnaireDetailsServiceTest {
 
         when(questionnaireDataCollectionCheck.validateDataCollection(any())).thenReturn(ValidationResult.valid());
         when(questionnaireDDIAgencyCheck.validateAgency(any())).thenReturn(ValidationResult.valid());
+        when(accessSecurity.check(authentication, RequiredProfile.USER, "WRITE", Resource.SERIE, "s2")).thenReturn(true);
 
         DataCollection newDataCollection = new DataCollection();
         Serie serie = new Serie();
@@ -102,7 +113,7 @@ class QuestionnaireDetailsServiceTest {
                 "new.owner"
         );
 
-        questionnaireDetailsService.updateQuestionnaireDetailsById("id", dto);
+        questionnaireDetailsService.updateQuestionnaireDetailsById("id", dto, authentication);
 
         assertEquals("New name", questionnaire.getName());
         assertEquals("New label", questionnaire.getLabel().getFirst());
@@ -143,11 +154,31 @@ class QuestionnaireDetailsServiceTest {
         );
 
         QuestionnaireDetailsInvalidException ex = assertThrows(QuestionnaireDetailsInvalidException.class,
-                () -> questionnaireDetailsService.updateQuestionnaireDetailsById("id", dto));
+                () -> questionnaireDetailsService.updateQuestionnaireDetailsById("id", dto, authentication));
 
         assertEquals("Serie of id:\"s2\" doesn't exist in metadata repository", ex.getMessage());
         verifyNoInteractions(questionnaireDDIAgencyCheck);
 
+        verifyNoInteractions(questionnaireService);
+    }
+
+    @Test
+    @DisplayName("Should not update questionnaire details when the user has no write rights on the new serie")
+    void updateQuestionnaireDetailsById_forbiddenSerie() {
+
+        when(questionnaireDataCollectionCheck.validateDataCollection(any())).thenReturn(ValidationResult.valid());
+        when(questionnaireDDIAgencyCheck.validateAgency(any())).thenReturn(ValidationResult.valid());
+        when(accessSecurity.check(authentication, RequiredProfile.USER, "WRITE", Resource.SERIE, "s2")).thenReturn(false);
+
+        QuestionnaireDetailsDto dto = new QuestionnaireDetailsDto(
+                "id", "New name", "New label", dataCollectionOfSerie("s2"),
+                List.of(SurveyModeEnum.PAPI), "new.agency", "new.owner"
+        );
+
+        QuestionnaireDetailsSerieForbiddenException ex = assertThrows(QuestionnaireDetailsSerieForbiddenException.class,
+                () -> questionnaireDetailsService.updateQuestionnaireDetailsById("id", dto, authentication));
+
+        assertTrue(ex.getMessage().contains("s2"));
         verifyNoInteractions(questionnaireService);
     }
 
@@ -157,6 +188,7 @@ class QuestionnaireDetailsServiceTest {
 
         when(questionnaireDataCollectionCheck.validateDataCollection(any())).thenReturn(ValidationResult.valid());
         when(questionnaireDDIAgencyCheck.validateAgency(any())).thenReturn(ValidationResult.valid());
+        when(accessSecurity.check(authentication, RequiredProfile.USER, "WRITE", Resource.SERIE, "s1")).thenReturn(true);
         AtomicReference<Questionnaire> saved = new AtomicReference<>();
         doAnswer(invocation -> {
             saved.set(invocation.getArgument(0));
@@ -180,7 +212,7 @@ class QuestionnaireDetailsServiceTest {
                 "DR59-SNDI59"
         );
 
-        QuestionnaireDetailsDto created = questionnaireDetailsService.createQuestionnaireFromDetails(dto);
+        QuestionnaireDetailsDto created = questionnaireDetailsService.createQuestionnaireFromDetails(dto, authentication);
 
         Questionnaire questionnaire = saved.get();
         assertEquals("m5noru0h", questionnaire.getId());
@@ -222,10 +254,56 @@ class QuestionnaireDetailsServiceTest {
         );
 
         QuestionnaireDetailsInvalidException ex = assertThrows(QuestionnaireDetailsInvalidException.class,
-                () -> questionnaireDetailsService.createQuestionnaireFromDetails(dto));
+                () -> questionnaireDetailsService.createQuestionnaireFromDetails(dto, authentication));
 
         assertEquals("DDI Agency \"new.agency\" doesn't exist", ex.getMessage());
         verifyNoInteractions(questionnaireService);
+    }
+
+    @Test
+    @DisplayName("Should not create questionnaire when the user has no write rights on the serie")
+    void createQuestionnaireFromDetails_forbiddenSerie() {
+
+        when(questionnaireDataCollectionCheck.validateDataCollection(any())).thenReturn(ValidationResult.valid());
+        when(questionnaireDDIAgencyCheck.validateAgency(any())).thenReturn(ValidationResult.valid());
+        when(accessSecurity.check(authentication, RequiredProfile.USER, "WRITE", Resource.SERIE, "s1")).thenReturn(false);
+
+        QuestionnaireDetailsDto dto = new QuestionnaireDetailsDto(
+                "id", "NAME", "label", dataCollectionOfSerie("s1"),
+                List.of(SurveyModeEnum.CAWI), "fr.insee", "owner"
+        );
+
+        assertThrows(QuestionnaireDetailsSerieForbiddenException.class,
+                () -> questionnaireDetailsService.createQuestionnaireFromDetails(dto, authentication));
+
+        verifyNoInteractions(questionnaireService);
+    }
+
+    @Test
+    @DisplayName("Should check the rights with a null serie when the details have no serie")
+    void createQuestionnaireFromDetails_withoutSerie() throws Exception {
+
+        when(questionnaireDataCollectionCheck.validateDataCollection(any())).thenReturn(ValidationResult.valid());
+        when(questionnaireDDIAgencyCheck.validateAgency(any())).thenReturn(ValidationResult.valid());
+        when(accessSecurity.check(authentication, RequiredProfile.USER, "WRITE", Resource.SERIE, null)).thenReturn(true);
+        when(questionnaireService.getQuestionnaireModelByID("id")).thenReturn(buildQuestionnaire());
+
+        QuestionnaireDetailsDto dto = new QuestionnaireDetailsDto(
+                "id", "NAME", "label", null,
+                List.of(SurveyModeEnum.CAWI), "fr.insee", "owner"
+        );
+
+        questionnaireDetailsService.createQuestionnaireFromDetails(dto, authentication);
+
+        verify(questionnaireService).createQuestionnaire(any(Questionnaire.class));
+    }
+
+    private static DataCollection dataCollectionOfSerie(String serieId) {
+        DataCollection dataCollection = new DataCollection();
+        Serie serie = new Serie();
+        serie.setId(serieId);
+        dataCollection.setSerie(serie);
+        return dataCollection;
     }
 
     @Test

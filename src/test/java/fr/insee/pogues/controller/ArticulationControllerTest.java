@@ -1,5 +1,7 @@
 package fr.insee.pogues.controller;
 
+import fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie.SerieSecurityTestConfig;
+import fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie.SerieSecurityTestConfig.WriteCase;
 import fr.insee.pogues.configuration.log.LogInterceptor;
 import fr.insee.pogues.exception.questionnaire.QuestionnaireNotFoundException;
 import fr.insee.pogues.exception.variables.VersionNotFoundException;
@@ -9,13 +11,18 @@ import fr.insee.pogues.model.dto.articulations.ArticulationItemDTO;
 import fr.insee.pogues.service.ArticulationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -27,14 +34,19 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WithMockUser(username = "testUser", roles = {"ADMIN"})
+@EnableMethodSecurity
+@Import({SerieSecurityTestConfig.class, ArticulationControllerTest.TestConfig.class})
 @WebMvcTest(ArticulationController.class)
 class ArticulationControllerTest {
 
@@ -233,5 +245,35 @@ class ArticulationControllerTest {
                         .with(jwt().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
                 // Then we receive a 204 and the articulation is deleted from the questionnaire
                 .andExpect(status().isNoContent());
+    }
+
+
+    @Nested
+    @DisplayName("Write rights by serie")
+    class SerieWriteRights {
+
+        private final String articulation = JsonMapper.builder().build().writeValueAsString(
+                new ArticulationDTO(List.of(new ArticulationItemDTO("my label", "my value"))));
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource(SerieSecurityTestConfig.WRITE_CASES)
+        void upsertQuestionnaireArticulation(WriteCase writeCase) throws Exception {
+            mockMvc.perform(put("/api/persistence/questionnaire/{id}/articulation", writeCase.questionnaireId())
+                            .contentType(MediaType.APPLICATION_JSON).content(articulation)
+                            .with(writeCase.user()).with(csrf()))
+                    .andExpect(writeCase.expectedStatus(status().isNoContent()));
+            verify(articulationService, writeCase.expectedServiceCalls())
+                    .upsertQuestionnaireArticulation(eq(writeCase.questionnaireId()), any());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource(SerieSecurityTestConfig.WRITE_CASES)
+        void deleteQuestionnaireArticulation(WriteCase writeCase) throws Exception {
+            mockMvc.perform(delete("/api/persistence/questionnaire/{id}/articulation", writeCase.questionnaireId())
+                            .with(writeCase.user()).with(csrf()))
+                    .andExpect(writeCase.expectedStatus(status().isNoContent()));
+            verify(articulationService, writeCase.expectedServiceCalls())
+                    .deleteQuestionnaireArticulation(writeCase.questionnaireId());
+        }
     }
 }

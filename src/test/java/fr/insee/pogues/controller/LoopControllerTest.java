@@ -1,5 +1,7 @@
 package fr.insee.pogues.controller;
 
+import fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie.SerieSecurityTestConfig;
+import fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie.SerieSecurityTestConfig.WriteCase;
 import fr.insee.pogues.configuration.log.LogInterceptor;
 import fr.insee.pogues.exception.loops.LoopInvalidException;
 import fr.insee.pogues.exception.loops.LoopNotFoundException;
@@ -12,13 +14,18 @@ import fr.insee.pogues.model.dto.loops.LoopMemberTypeDTOEnum;
 import fr.insee.pogues.service.LoopService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -27,6 +34,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import java.util.List;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -36,6 +47,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WithMockUser(username = "testUser", roles = {"ADMIN"})
+@EnableMethodSecurity
+@Import({SerieSecurityTestConfig.class, LoopControllerTest.TestConfig.class})
 @WebMvcTest(LoopController.class)
 class LoopControllerTest {
 
@@ -269,4 +282,33 @@ class LoopControllerTest {
                 .andExpect(jsonPath("$.detail").value("The loop BOUCLE cannot be deleted because the following loops are based on it: BOUCLE2"));
     }
 
+
+    @Nested
+    @DisplayName("Write rights by serie")
+    class SerieWriteRights {
+
+        private static final String LOOP = """
+                {"id":"L1","name":"BOUCLE","initialMember":"S1","finalMember":"S2"}""";
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource(SerieSecurityTestConfig.WRITE_CASES)
+        void upsertQuestionnaireLoop(WriteCase writeCase) throws Exception {
+            mockMvc.perform(post("/api/questionnaires/{id}/loop", writeCase.questionnaireId())
+                            .contentType(MediaType.APPLICATION_JSON).content(LOOP)
+                            .with(writeCase.user()).with(csrf()))
+                    .andExpect(writeCase.expectedStatus(status().isOk()));
+            verify(loopService, writeCase.expectedServiceCalls())
+                    .upsertQuestionnaireLoop(eq(writeCase.questionnaireId()), any());
+        }
+
+        @ParameterizedTest(name = "{0}")
+        @MethodSource(SerieSecurityTestConfig.WRITE_CASES)
+        void deleteQuestionnaireLoop(WriteCase writeCase) throws Exception {
+            mockMvc.perform(delete("/api/questionnaires/{id}/loops/L1", writeCase.questionnaireId())
+                            .with(writeCase.user()).with(csrf()))
+                    .andExpect(writeCase.expectedStatus(status().isNoContent()));
+            verify(loopService, writeCase.expectedServiceCalls())
+                    .deleteQuestionnaireLoop(writeCase.questionnaireId(), "L1");
+        }
+    }
 }

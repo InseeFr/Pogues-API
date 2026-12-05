@@ -1,17 +1,19 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.configuration.auth.user.UserProvider;
 import fr.insee.pogues.configuration.auth.user.User;
 import fr.insee.pogues.configuration.properties.ApplicationProperties;
 import fr.insee.pogues.exception.validation.QuestionnaireIdentifierException;
 import fr.insee.pogues.model.Questionnaire;
 import fr.insee.pogues.model.dto.metadata.StampDto;
+import fr.insee.pogues.model.dto.questionnaires.QuestionnairePermissionsDto;
 import fr.insee.pogues.model.dto.questionnaires.QuestionnaireSearchResultDTO;
 import fr.insee.pogues.persistence.service.IQuestionnaireService;
 import fr.insee.pogues.persistence.service.JSONLunaticService;
 import fr.insee.pogues.persistence.service.PublicEnemyVariableService;
+import fr.insee.pogues.service.QuestionnairePermissionsService;
 import fr.insee.pogues.service.QuestionnaireSearchService;
+import fr.insee.pogues.service.SerieRightsService;
 import fr.insee.pogues.service.validation.ModelValidationService;
 import fr.insee.pogues.utils.PoguesDeserializer;
 import fr.insee.pogues.service.SuggesterVisuService;
@@ -56,6 +58,8 @@ public class QuestionnaireController {
 	private final UserProvider userProvider;
 	private final ModelValidationService modelValidationService;
 	private final QuestionnaireSearchService questionnaireSearchService;
+	private final SerieRightsService serieRightsService;
+	private final QuestionnairePermissionsService questionnairePermissionsService;
 
 	/**
 	 * @param id: the id of questionnaire
@@ -75,7 +79,7 @@ public class QuestionnaireController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #id)")
 	public ResponseEntity<Object> getQuestionnaire(
 			@PathVariable(value = "id") String id,
 			@RequestParam(name = "references", defaultValue = "false") Boolean references
@@ -96,7 +100,7 @@ public class QuestionnaireController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #id)")
 	public ResponseEntity<Object> getJsonLunatic(
 			@PathVariable(value = "id") String id
 	) throws Exception {
@@ -115,7 +119,7 @@ public class QuestionnaireController {
 			@ApiResponse(responseCode = "200", description = "Success"),
 			@ApiResponse(responseCode = "400", description = "Bad request")
 	})
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
     public ResponseEntity<Object> searchQuestionnaires(
             @RequestParam("owner") String owner
     ) throws Exception {
@@ -136,7 +140,7 @@ public class QuestionnaireController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "400", description = "Bad request")
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
 	public ResponseEntity<Object> getQuestionnairesMetadata(
             @RequestParam(value = "owner", required = false) String owner,
 			@RequestParam(value = "serieId", required = false) String serieId
@@ -154,7 +158,7 @@ public class QuestionnaireController {
 	@ApiResponses(value = {
 			@ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = QuestionnaireSearchResultDTO.class))) })
 	})
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
 	public ResponseEntity<List<QuestionnaireSearchResultDTO>> searchQuestionnairesByOwnerAndSerie(
 			@RequestParam(value = "owner", required = false) String owner,
 			@RequestParam(value = "serieId", required = false) String serieId
@@ -173,9 +177,27 @@ public class QuestionnaireController {
             @ApiResponse(responseCode = "400", description = "Bad request"),
             @ApiResponse(responseCode = "401", description = "Unauthorized")
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
 	public ResponseEntity<List<StampDto>> getQuestionnaireStamps() throws Exception {
 		return ResponseEntity.status(HttpStatus.OK).body(questionnaireService.getQuestionnairesStamps());
+	}
+
+	@GetMapping("/questionnaires/{id}/permissions")
+	@Operation(
+			operationId = "getQuestionnairePermissions",
+			summary = "Get user permissions on a questionnaire",
+			description = "Get user permissions for acting on a questionnaire, depending on its profile and roles"
+	)
+	@ApiResponses(value = {
+			@ApiResponse(responseCode = "200", description = "Success"),
+			@ApiResponse(responseCode = "401", description = "Unauthorized"),
+			@ApiResponse(responseCode = "404", description = "Questionnaire not found")
+	})
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', null, null)")
+	public ResponseEntity<QuestionnairePermissionsDto> getQuestionnairePermissions(Authentication auth,
+			@PathVariable(value = "id") String id
+	) {
+		return ResponseEntity.status(HttpStatus.OK).body(questionnairePermissionsService.getQuestionnairePermissions(auth, id));
 	}
 	
 
@@ -189,7 +211,7 @@ public class QuestionnaireController {
             @ApiResponse(responseCode = "204", description = "No content"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'DELETE', 'QUESTIONNAIRE', #id)")
 	public ResponseEntity<Object> deleteQuestionnaire(Authentication auth,
 			@PathVariable(value = "id") String id
 	) throws Exception {
@@ -211,7 +233,7 @@ public class QuestionnaireController {
 			@ApiResponse(responseCode = "200", description = "Success"),
 			@ApiResponse(responseCode = "404", description = "Not found")
 	})
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #id)")
 	public ResponseEntity<ArrayNode> getVariables(
 			@PathVariable(value = "id") String id
 	) {
@@ -229,7 +251,7 @@ public class QuestionnaireController {
             @ApiResponse(responseCode = "204", description = "No content"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'DELETE', 'QUESTIONNAIRE', #id)")
 	public ResponseEntity<Object> deleteJsonLunatic(
 			@PathVariable(value = "id") String id
 	) throws Exception {
@@ -247,14 +269,19 @@ public class QuestionnaireController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "400", description = "Invalid"),
+            @ApiResponse(responseCode = "403", description = "Permission denied"),
             @ApiResponse(responseCode = "404", description = "Not found"),
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #id)")
 	public ResponseEntity<Object> updateQuestionnaire(
 			@PathVariable(value = "id") String id,
-			@RequestBody JsonNode jsonContent
+			@RequestBody JsonNode jsonContent,
+			Authentication authentication
 	) throws Exception {
-        modelValidationService.validate(PoguesDeserializer.questionnaireToJavaObject(jsonContent), id);
+		Questionnaire questionnaire = PoguesDeserializer.questionnaireToJavaObject(jsonContent);
+        modelValidationService.validate(questionnaire, id);
+		// Check user right on the serie given in the body
+		serieRightsService.checkWriteRights(questionnaire.getDataCollection(), authentication);
         questionnaireService.updateQuestionnaire(id, jsonContent);
         log.info("Questionnaire {} updated", id);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
@@ -270,7 +297,7 @@ public class QuestionnaireController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #id)")
 	public ResponseEntity<Object> updateJsonLunatic(
 			@PathVariable(value = "id") String id,
 			@RequestBody JsonNode jsonLunatic
@@ -289,15 +316,19 @@ public class QuestionnaireController {
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Created"),
             @ApiResponse(responseCode = "400", description = "Invalid"),
+            @ApiResponse(responseCode = "403", description = "Permission denied"),
             @ApiResponse(responseCode = "409", description = "Entity already exists"),
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', null, null)")
 	public ResponseEntity<Object> createQuestionnaire(
-			@RequestBody JsonNode jsonContent
+			@RequestBody JsonNode jsonContent,
+			Authentication authentication
 	) throws Exception {
 		Questionnaire questionnaire = PoguesDeserializer.questionnaireToJavaObject(jsonContent);
 		String id = questionnaire.getId();
         modelValidationService.validate(questionnaire, id);
+		// Check user right on the serie given in the body
+		serieRightsService.checkWriteRights(questionnaire.getDataCollection(), authentication);
         questionnaireService.createQuestionnaireWithUserStamp(jsonContent);
         String questionnaireUri = String.format("%s://%s/api/persistence/questionnaire/%s",
                 applicationProperties.scheme(),
@@ -318,7 +349,7 @@ public class QuestionnaireController {
             @ApiResponse(responseCode = "400", description = "Invalid"),
             @ApiResponse(responseCode = "409", description = "Entity already exists"),
     })
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', null, null)")
 	public ResponseEntity<Object> createJsonLunatic(
 			@RequestBody JsonNode jsonContent
 	) throws Exception {
@@ -348,7 +379,7 @@ public class QuestionnaireController {
 			@ApiResponse(responseCode = "200", description = "Success"),
 			@ApiResponse(responseCode = "404", description = "Not found")
 	})
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #id)")
 	public ResponseEntity<JsonNode> getNomenclaturesUrls(
 			@PathVariable(value = "id") String id
 	) throws Exception {

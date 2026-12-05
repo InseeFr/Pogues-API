@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.controller.error.ApiMessage;
 import fr.insee.pogues.model.dto.loops.ExtendedLoopDTO;
 import fr.insee.pogues.model.dto.loops.LoopDTO;
@@ -49,7 +48,7 @@ public class LoopController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LoopInitialMemberDTO.class))) }),
             @ApiResponse(responseCode = "404", description = "Questionnaire not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaires/{questionnaireId}/loops/members")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<List<LoopInitialMemberDTO>> getQuestionnaireLoopMembers(
             @PathVariable(value = "questionnaireId") String questionnaireId
     ) throws Exception {
@@ -62,7 +61,7 @@ public class LoopController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", array = @ArraySchema(schema = @Schema(implementation = LoopInitialMemberDTO.class))) }),
             @ApiResponse(responseCode = "404", description = "Version not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaires/{questionnaireId}/version/{versionId}/loops/members")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
     public ResponseEntity<List<LoopInitialMemberDTO>> getQuestionnaireVersionLoopMembers(
             @PathVariable(value = "questionnaireId") String ignoredQuestionnaireId,
             @PathVariable(value = "versionId") UUID versionId
@@ -76,7 +75,7 @@ public class LoopController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ExtendedLoopDTO.class)) }),
             @ApiResponse(responseCode = "404", description = "Questionnaire or loop not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaires/{questionnaireId}/loops/{loopId}")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<ExtendedLoopDTO> getQuestionnaireLoop(
             @PathVariable(value = "questionnaireId") String questionnaireId,
             @PathVariable(value = "loopId") String loopId
@@ -90,7 +89,7 @@ public class LoopController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ExtendedLoopDTO.class)) }),
             @ApiResponse(responseCode = "404", description = "Version or loop not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaires/{questionnaireId}/version/{versionId}/loops/{loopId}")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
     public ResponseEntity<ExtendedLoopDTO> getQuestionnaireVersionLoop(
             @PathVariable(value = "questionnaireId") String ignoredQuestionnaireId,
             @PathVariable(value = "versionId") UUID versionId,
@@ -107,7 +106,7 @@ public class LoopController {
             @ApiResponse(responseCode = "400", description = "Invalid loop", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }),
             @ApiResponse(responseCode = "404", description = "Questionnaire not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @PostMapping("/questionnaires/{questionnaireId}/loop")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<Void> upsertQuestionnaireLoop(
             @PathVariable(value = "questionnaireId") String questionnaireId,
             @Valid @RequestBody LoopDTO loop
@@ -125,7 +124,7 @@ public class LoopController {
             @ApiResponse(responseCode = "404", description = "Questionnaire or loop not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }),
             @ApiResponse(responseCode = "409", description = "Other loops are based on the loop", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @DeleteMapping("/questionnaires/{questionnaireId}/loops/{loopId}")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<Void> deleteQuestionnaireLoop(
             @PathVariable(value = "questionnaireId") String questionnaireId,
             @PathVariable(value = "loopId") String loopId

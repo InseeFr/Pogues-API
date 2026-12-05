@@ -1,6 +1,6 @@
 package fr.insee.pogues.persistence.service;
 
-import fr.insee.pogues.configuration.auth.security.restrictions.StampsRestrictionsService;
+import fr.insee.pogues.configuration.auth.security.restrictions.stamp.StampsRestrictionsService;
 import fr.insee.pogues.configuration.cache.CacheName;
 import fr.insee.pogues.domain.entity.db.QuestionnaireEntity;
 import fr.insee.pogues.exception.PoguesDeserializationException;

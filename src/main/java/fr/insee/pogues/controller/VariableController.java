@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.model.VariableType;
 import fr.insee.pogues.model.dto.variables.VariableScopeDTO;
 import fr.insee.pogues.service.VariableService;
@@ -43,7 +42,7 @@ public class VariableController {
 			@ApiResponse(responseCode = "200", description = "Success"),
 			@ApiResponse(responseCode = "404", description = "Questionnaire not found") })
 	@GetMapping("/questionnaire/{questionnaireId}/variables")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<List<VariableDTO>> getQuestionnaireVariables(
 			@PathVariable(value = "questionnaireId") String questionnaireId
 	) throws Exception {
@@ -58,7 +57,7 @@ public class VariableController {
 			@ApiResponse(responseCode = "200", description = "Success"),
 			@ApiResponse(responseCode = "404", description = "Version not found") })
 	@GetMapping("/questionnaire/{questionnaireId}/version/{versionId}/variables")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
 	public ResponseEntity<List<VariableDTO>> getQuestionnaireVersionVariables(
 			@PathVariable(value = "questionnaireId") String ignoredQuestionnaireId,
 			@PathVariable(value = "versionId") UUID versionId
@@ -74,7 +73,7 @@ public class VariableController {
 			@ApiResponse(responseCode = "201", description = "Successfully created"),
 			@ApiResponse(responseCode = "404", description = "Not found") })
 	@PostMapping("/questionnaire/{questionnaireId}/variable")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<List<VariableDTO>> upsertQuestionnaireVariable(
 			@PathVariable(value = "questionnaireId") String questionnaireId,
 			@RequestBody VariableDTO variableDTO
@@ -93,7 +92,7 @@ public class VariableController {
 			@ApiResponse(responseCode = "400", description = "Variable is in use"),
 			@ApiResponse(responseCode = "404", description = "Not found") })
 	@DeleteMapping("/questionnaire/{questionnaireId}/variable/{variableId}")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<JsonNode> deleteQuestionnaireVariable(
 			@PathVariable(value = "questionnaireId") String questionnaireId,
 			@PathVariable(value = "variableId") String variableId
@@ -108,7 +107,7 @@ public class VariableController {
 			@ApiResponse(responseCode = "200", description = "Success"),
 			@ApiResponse(responseCode = "404", description = "Questionnaire not found") })
 	@GetMapping("/questionnaire/{questionnaireId}/variables-scopes")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
 	public ResponseEntity<List<VariableScopeDTO>> getQuestionnaireScope(
 			@PathVariable(value = "questionnaireId") String questionnaireId) throws Exception {
 		Map<String, String> scopes = variableService.getQuestionnaireScopes(questionnaireId);
@@ -125,7 +124,7 @@ public class VariableController {
 			@ApiResponse(responseCode = "200", description = "Success"),
 			@ApiResponse(responseCode = "404", description = "Version not found") })
 	@GetMapping("/questionnaire/{questionnaireId}/version/{versionId}/variables-scopes")
-	@PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+	@PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
 	public ResponseEntity<List<VariableScopeDTO>> getQuestionnaireVersionScope(
 			@PathVariable(value = "questionnaireId") String ignoredQuestionnaireId,
 			@PathVariable(value = "versionId") UUID versionId) throws Exception {

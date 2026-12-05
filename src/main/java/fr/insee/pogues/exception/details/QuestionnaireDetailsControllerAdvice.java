@@ -28,6 +28,17 @@ public class QuestionnaireDetailsControllerAdvice {
         return problemDetail;
     }
 
+    @ExceptionHandler(QuestionnaireDetailsSerieForbiddenException.class)
+    public ProblemDetail handleQuestionnaireDetailsSerieForbidden(QuestionnaireDetailsSerieForbiddenException ex, HttpServletRequest request) {
+
+        ProblemDetail problemDetail = ProblemDetail.forStatus(HttpStatus.FORBIDDEN);
+        problemDetail.setTitle("Forbidden serie");
+        problemDetail.setDetail(ex.getMessage());
+        problemDetail.setInstance(URI.create(request.getRequestURI()));
+
+        return problemDetail;
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail handleValidation(MethodArgumentNotValidException ex, HttpServletRequest request) {
 

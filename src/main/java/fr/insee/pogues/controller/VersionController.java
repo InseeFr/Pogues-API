@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.domain.entity.db.Version;
 import fr.insee.pogues.persistence.service.VersionService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,7 +34,7 @@ public class VersionController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #poguesId)")
     public List<Version> getVersionsByQuestionnaireId(
             @PathVariable(value = "poguesId") String poguesId,
             @RequestParam(name = "withData", required = false, defaultValue = "false")  Boolean withData) throws Exception {
@@ -52,7 +51,7 @@ public class VersionController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #poguesId)")
     public Version getLastVersionByQuestionnaireId(
             @PathVariable(value = "poguesId") String poguesId,
             @RequestParam(name = "withData", required = false, defaultValue = "false") Boolean withData) throws Exception {
@@ -69,7 +68,7 @@ public class VersionController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'VERSION', #versionId)")
     public void restoreVersionByVersionId(
             @PathVariable(value = "versionId") UUID versionId) throws Exception {
         versionService.restoreVersion(versionId);
@@ -85,7 +84,7 @@ public class VersionController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
     public Version getVersionByVersionId(
             @PathVariable(value = "versionId") UUID versionId,
             @RequestParam(name = "withData", required = false, defaultValue = "false") Boolean withData) throws Exception {
@@ -102,8 +101,9 @@ public class VersionController {
             @ApiResponse(responseCode = "200", description = "Success"),
             @ApiResponse(responseCode = "404", description = "Not found")
     })
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
-    public void deleteVersionsByQuestionnaireId(String poguesId) throws Exception {
+    @PreAuthorize("@access.check(authentication, 'USER', 'DELETE', 'QUESTIONNAIRE', #poguesId)")
+    public void deleteVersionsByQuestionnaireId(
+            @PathVariable(value = "poguesId") String poguesId) throws Exception {
         versionService.deleteVersionsByQuestionnaireId(poguesId);
     }
 }

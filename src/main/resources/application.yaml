@@ -24,6 +24,19 @@ application:
     designer: 'designer'
     webclient: 'webclient'
     designer-alternative: 'designer-alternative'
+    # Roles granting write access on a serie: <prefix><serieId><suffix>, e.g. PREFIX_s1001_SUFFIX
+    # A role is granted if it matches at least one prefix x suffix combination.
+    # Matching is case-sensitive.
+    # Optional: without prefixes (resp. suffixes), the serie id starts at the beginning (resp. ends at the end) of the role.
+    # Lists, e.g.:
+    #   prefixes:
+    #     - 'PREFIXA_'
+    #     - 'PREFIXB_'
+    #   suffixes:
+    #     - '_SUFFIX'
+    serie:
+      prefixes:
+      suffixes:
   # Stamp protected: only members of this stamp can be affect questionnaire of there stamp
   stamp:
     restricted: ''
@@ -182,6 +195,10 @@ feature:
         client-secret:
   swagger:
     enabled: true
+  # Write rights by serie (roles configured in application.roles.serie). Disabled: only the profile is checked.
+  # Environment variable: FEATURE_SERIERIGHTS_ENABLED
+  serie-rights:
+    enabled: false
   database:
     rollingBackup:
       # Default, from monday to friday, at 23:00:00 according to timezone set by application.timezoneId

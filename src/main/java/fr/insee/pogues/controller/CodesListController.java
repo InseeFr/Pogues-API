@@ -1,6 +1,5 @@
 package fr.insee.pogues.controller;
 
-import fr.insee.pogues.configuration.auth.AuthorityPrivileges;
 import fr.insee.pogues.service.CodesListService;
 import fr.insee.pogues.controller.error.ApiMessage;
 import fr.insee.pogues.controller.error.CodesListMessage;
@@ -43,7 +42,7 @@ public class CodesListController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", array = @ArraySchema( schema = @Schema(implementation = ExtendedCodesListDTO.class)))}),
             @ApiResponse(responseCode = "404", description = "Questionnaire not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaire/{questionnaireId}/codes-lists")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<List<ExtendedCodesListDTO>> getQuestionnaireCodesLists(
             @PathVariable(value = "questionnaireId") String questionnaireId
     ) throws Exception {
@@ -57,7 +56,7 @@ public class CodesListController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ExtendedCodesListDTO.class))}),
             @ApiResponse(responseCode = "404", description = "Questionnaire or codes list not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaire/{questionnaireId}/codes-list/{codesListId}")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<ExtendedCodesListDTO> getQuestionnaireCodesList(
             @PathVariable(value = "questionnaireId") String questionnaireId,
             @PathVariable(value = "codesListId") String codesListId
@@ -72,7 +71,7 @@ public class CodesListController {
             @ApiResponse(responseCode = "200", description = "Success", content = { @Content(mediaType = "application/json",array = @ArraySchema( schema = @Schema(implementation = ExtendedCodesListDTO.class)))}),
             @ApiResponse(responseCode = "404", description = "Version not found", content = { @Content(mediaType = "application/json", schema = @Schema(implementation = ApiMessage.class)) }) })
     @GetMapping("/questionnaire/{questionnaireId}/version/{versionId}/codes-lists")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'READ', 'VERSION', #versionId)")
     public ResponseEntity<List<ExtendedCodesListDTO>> getQuestionnaireVersionCodesLists(
             @PathVariable(value = "questionnaireId") String ignoredQuestionnaireId,
             @PathVariable(value = "versionId") UUID versionId
@@ -87,7 +86,7 @@ public class CodesListController {
             @ApiResponse(responseCode = "201", description = "Successfully created"),
             @ApiResponse(responseCode = "404", description = "Not found") })
     @PutMapping("/questionnaire/{questionnaireId}/codes-list/{codesListId}")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<Object> upsertQuestionnaireCodesList(
             @PathVariable(value = "questionnaireId") String questionnaireId,
             @PathVariable(value = "codesListId") String codesListId,
@@ -106,7 +105,7 @@ public class CodesListController {
             @ApiResponse( responseCode = "400", description = "Codes list is used in questions", content = { @Content( mediaType = "application/json", schema = @Schema(implementation = CodesListMessage.class)) }),
             @ApiResponse(responseCode = "404", description = "Not found") })
     @DeleteMapping("/questionnaire/{questionnaireId}/codes-list/{codesListId}")
-    @PreAuthorize(AuthorityPrivileges.HAS_USER_PRIVILEGES)
+    @PreAuthorize("@access.check(authentication, 'USER', 'WRITE', 'QUESTIONNAIRE', #questionnaireId)")
     public ResponseEntity<Object> deleteQuestionnaireCodesList(
             @PathVariable(value = "questionnaireId") String questionnaireId,
             @PathVariable(value = "codesListId") String codesListId

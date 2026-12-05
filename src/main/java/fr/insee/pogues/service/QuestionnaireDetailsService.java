@@ -1,7 +1,11 @@
 package fr.insee.pogues.service;
 
 
+import fr.insee.pogues.configuration.auth.security.AccessRequest.RequiredProfile;
+import fr.insee.pogues.configuration.auth.security.AccessRequest.Resource;
+import fr.insee.pogues.configuration.auth.security.AccessSecurity;
 import fr.insee.pogues.exception.details.QuestionnaireDetailsInvalidException;
+import fr.insee.pogues.exception.details.QuestionnaireDetailsSerieForbiddenException;
 import fr.insee.pogues.model.*;
 import fr.insee.pogues.model.dto.details.QuestionnaireDetailsDto;
 import fr.insee.pogues.persistence.service.IQuestionnaireService;
@@ -11,8 +15,10 @@ import fr.insee.pogues.service.validation.steps.QuestionnaireDDIAgencyCheck;
 import fr.insee.pogues.service.validation.steps.QuestionnaireDataCollectionCheck;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static fr.insee.pogues.utils.model.QuestionnaireInit.initQuestionnaire;
@@ -26,6 +32,7 @@ public class QuestionnaireDetailsService {
     private final VersionService versionService;
     private final QuestionnaireDDIAgencyCheck questionnaireDDIAgencyCheck;
     private final QuestionnaireDataCollectionCheck questionnaireDataCollectionCheck;
+    private final AccessSecurity accessSecurity;
 
     public QuestionnaireDetailsDto getQuestionnaireDetailsById(String poguesId) throws Exception {
         Questionnaire questionnaire = questionnaireService.getQuestionnaireModelByID(poguesId);
@@ -43,10 +50,13 @@ public class QuestionnaireDetailsService {
     /**
      * Create a new (empty) questionnaire from its details.
      * @param questionnaireDetailsDto details of the questionnaire to create
+     * @param authentication current user, who needs the write rights on the serie of the details
      * @return details of the created questionnaire
      */
-    public QuestionnaireDetailsDto createQuestionnaireFromDetails(QuestionnaireDetailsDto questionnaireDetailsDto) throws Exception {
+    public QuestionnaireDetailsDto createQuestionnaireFromDetails(QuestionnaireDetailsDto questionnaireDetailsDto,
+                                                                  Authentication authentication) throws Exception {
         validateDetails(questionnaireDetailsDto);
+        checkSerieWriteRights(questionnaireDetailsDto, authentication);
 
         String poguesId = questionnaireDetailsDto.id();
         Questionnaire questionnaire = initQuestionnaire(questionnaireDetailsDto.targetMode());
@@ -61,8 +71,16 @@ public class QuestionnaireDetailsService {
         return getQuestionnaireDetailsById(poguesId);
     }
 
-    public void updateQuestionnaireDetailsById(String poguesId, QuestionnaireDetailsDto questionnaireDetailsDto) throws Exception {
+    /**
+     * Update the details of an existing questionnaire.
+     * @param poguesId id of the questionnaire to update
+     * @param questionnaireDetailsDto new details of the questionnaire
+     * @param authentication current user, who needs the write rights on the (new) serie of the details
+     */
+    public void updateQuestionnaireDetailsById(String poguesId, QuestionnaireDetailsDto questionnaireDetailsDto,
+                                               Authentication authentication) throws Exception {
         validateDetails(questionnaireDetailsDto);
+        checkSerieWriteRights(questionnaireDetailsDto, authentication);
 
         Questionnaire questionnaire = questionnaireService.getQuestionnaireModelByID(poguesId);
         questionnaire.setName(questionnaireDetailsDto.name());
@@ -109,6 +127,22 @@ public class QuestionnaireDetailsService {
         ValidationResult result = questionnaireDataCollectionCheck.validateDataCollection(questionnaireDetailsDto.dataCollection());
         if (!result.isValid()) {
             throw new QuestionnaireDetailsInvalidException(result.errorMessage());
+        }
+    }
+
+    /**
+     * Check that the user can write on the serie given in the details: the {@code @PreAuthorize} of the endpoints
+     * only checks the existing questionnaire, not the serie sent in the body.
+     * Same rule as write on a serie: admins are granted, and details without serie are granted.
+     */
+    private void checkSerieWriteRights(QuestionnaireDetailsDto questionnaireDetailsDto, Authentication authentication) {
+        String serieId = Optional.ofNullable(questionnaireDetailsDto.dataCollection())
+                .map(DataCollection::getSerie)
+                .map(Serie::getId)
+                .orElse(null);
+        // Reuse the same check as PreAuthorize, for handling every auth rules (no auth, ADMIN full rights...)
+        if (!accessSecurity.check(authentication, RequiredProfile.USER, "WRITE", Resource.SERIE, serieId)) {
+            throw new QuestionnaireDetailsSerieForbiddenException(serieId);
         }
     }
 
