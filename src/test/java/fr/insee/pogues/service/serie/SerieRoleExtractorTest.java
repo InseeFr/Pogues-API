@@ -1,6 +1,5 @@
-package fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie;
+package fr.insee.pogues.service.serie;
 
-import fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie.SerieRoleExtractor;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;

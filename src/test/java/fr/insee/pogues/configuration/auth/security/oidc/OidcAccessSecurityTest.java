@@ -1,5 +1,6 @@
 package fr.insee.pogues.configuration.auth.security.oidc;
 
+import fr.insee.pogues.service.serie.SerieRolesService;
 import fr.insee.pogues.configuration.auth.security.AccessRequest;
 import fr.insee.pogues.configuration.auth.security.oidc.restrictions.profile.ProfileSecurity;
 import fr.insee.pogues.configuration.auth.security.oidc.restrictions.questionnaire.QuestionnaireSecurity;
@@ -59,11 +60,11 @@ class OidcAccessSecurityTest {
     private final QuestionnaireJpaRepository questionnaireJpaRepository = mock(QuestionnaireJpaRepository.class);
     private final QuestionnaireVersionRepository questionnaireVersionRepository = mock(QuestionnaireVersionRepository.class);
 
-    private final SerieSecurity serieSecurity = new SerieSecurity(
+    private final SerieSecurity serieSecurity = new SerieSecurity(new SerieRolesService(
             new OidcProperties(true, null, null, null, "", null, null, null, null),
             new RoleProperties(null, null, null, null,
                     new RoleProperties.SerieRoleProperties(List.of("PREA_"), List.of("_SUFA"))),
-            new SerieRightsProperties(true));
+            new SerieRightsProperties(true)));
 
     private final QuestionnaireSecurity questionnaireSecurity =
             new QuestionnaireSecurity(serieSecurity, questionnaireJpaRepository);

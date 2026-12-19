@@ -1,5 +1,6 @@
 package fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie;
 
+import fr.insee.pogues.service.serie.SerieRolesService;
 import fr.insee.pogues.configuration.auth.MethodSecurityConfiguration;
 import fr.insee.pogues.configuration.auth.security.AccessSecurity;
 import fr.insee.pogues.configuration.auth.security.oidc.OidcAccessSecurity;
@@ -108,12 +109,17 @@ public class SerieSecurityTestConfig {
     }
 
     @Bean
-    SerieSecurity serieSecurity() {
-        return new SerieSecurity(
+    SerieRolesService serieRolesService() {
+        return new SerieRolesService(
                 new OidcProperties(true, null, null, null, "", null, null, null, null),
                 new RoleProperties(null, null, null, null,
                         new RoleProperties.SerieRoleProperties(List.of(SERIE_ROLE_PREFIX), List.of(SERIE_ROLE_SUFFIX))),
                 new SerieRightsProperties(true));
+    }
+
+    @Bean
+    SerieSecurity serieSecurity(SerieRolesService serieRolesService) {
+        return new SerieSecurity(serieRolesService);
     }
 
     @Bean

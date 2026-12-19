@@ -1,5 +1,6 @@
 package fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie;
 
+import fr.insee.pogues.service.serie.SerieRolesService;
 import fr.insee.pogues.configuration.auth.security.AccessRequest;
 import fr.insee.pogues.configuration.auth.security.AccessRequest.OnSerie;
 import fr.insee.pogues.configuration.properties.OidcProperties;
@@ -9,7 +10,6 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -17,12 +17,10 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 
 import static fr.insee.pogues.configuration.auth.security.AccessRequest.SerieAction.READ;
 import static fr.insee.pogues.configuration.auth.security.AccessRequest.SerieAction.WRITE;
 import static fr.insee.pogues.configuration.auth.security.AccessRequest.RequiredProfile.USER;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -31,11 +29,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
  */
 class SerieSecurityTest {
 
-    private final SerieSecurity serieSecurity = new SerieSecurity(
+    private final SerieSecurity serieSecurity = new SerieSecurity(new SerieRolesService(
             new OidcProperties(true, null, null, null, "", null, null, null, null),
             new RoleProperties(null, null, null, null,
                     new RoleProperties.SerieRoleProperties(List.of("PREA_", "PREB_"), List.of("_SUFA"))),
-            new SerieRightsProperties(true));
+            new SerieRightsProperties(true)));
 
     private static Authentication user(List<String> tokenRoles, String... authorities) {
         Jwt jwt = Jwt.withTokenValue("token").header("alg", "none")
@@ -43,20 +41,6 @@ class SerieSecurityTest {
                 .claim("realm_access", Map.of("roles", tokenRoles))
                 .build();
         return new JwtAuthenticationToken(jwt, AuthorityUtils.createAuthorityList(authorities));
-    }
-
-    @Test
-    void getWritableSerieIds() {
-        Authentication auth = user(List.of("PREA_s1001_SUFA", "PREB_pogues_TCM_SUFA", "other"));
-        assertEquals(Set.of("s1001", "pogues_TCM"), serieSecurity.getWritableSerieIds(auth));
-    }
-
-    @Test
-    void getWritableSerieIds_withoutJwt() {
-        assertEquals(Set.of(), serieSecurity.getWritableSerieIds(null));
-        Authentication anonymous = new AnonymousAuthenticationToken("key", "anonymous",
-                AuthorityUtils.createAuthorityList("ROLE_ADMIN"));
-        assertEquals(Set.of(), serieSecurity.getWritableSerieIds(anonymous));
     }
 
     @Nested
@@ -124,11 +108,11 @@ class SerieSecurityTest {
     @Nested
     class Disabled {
 
-        private final SerieSecurity disabledSerieSecurity = new SerieSecurity(
+        private final SerieSecurity disabledSerieSecurity = new SerieSecurity(new SerieRolesService(
                 new OidcProperties(true, null, null, null, "", null, null, null, null),
                 new RoleProperties(null, null, null, null,
                         new RoleProperties.SerieRoleProperties(List.of("PREA_"), List.of("_SUFA"))),
-                new SerieRightsProperties(false));
+                new SerieRightsProperties(false)));
 
         @Test
         void everySerieIsGranted() {

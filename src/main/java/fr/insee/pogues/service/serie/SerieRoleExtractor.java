@@ -1,4 +1,4 @@
-package fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie;
+package fr.insee.pogues.service.serie;
 
 import java.util.Collection;
 import java.util.List;

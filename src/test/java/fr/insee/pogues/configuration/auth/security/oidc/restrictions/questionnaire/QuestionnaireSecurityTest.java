@@ -1,5 +1,6 @@
 package fr.insee.pogues.configuration.auth.security.oidc.restrictions.questionnaire;
 
+import fr.insee.pogues.service.serie.SerieRolesService;
 import fr.insee.pogues.configuration.auth.security.AccessRequest;
 import fr.insee.pogues.configuration.auth.security.AccessRequest.OnQuestionnaire;
 import fr.insee.pogues.configuration.auth.security.oidc.restrictions.serie.SerieSecurity;
@@ -37,11 +38,11 @@ class QuestionnaireSecurityTest {
     private final QuestionnaireJpaRepository questionnaireJpaRepository = mock(QuestionnaireJpaRepository.class);
 
     private final QuestionnaireSecurity questionnaireSecurity = new QuestionnaireSecurity(
-            new SerieSecurity(
+            new SerieSecurity(new SerieRolesService(
                     new OidcProperties(true, null, null, null, "", null, null, null, null),
                     new RoleProperties(null, null, null, null,
                             new RoleProperties.SerieRoleProperties(List.of("PREA_"), List.of("_SUFA"))),
-                    new SerieRightsProperties(true)),
+                    new SerieRightsProperties(true))),
             questionnaireJpaRepository);
 
     private final Authentication userOnS1001 = user(List.of("PREA_s1001_SUFA"), "ROLE_DESIGNER");
